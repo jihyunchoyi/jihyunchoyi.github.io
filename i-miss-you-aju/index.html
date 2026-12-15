@@ -137,6 +137,8 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #memoList .note{position:relative;left:auto;top:auto;width:auto;min-height:110px}
 #memoList .note .msg{display:block;-webkit-line-clamp:unset;min-height:0}
 #memoPage .empty{font:700 19px/1.4 "Gaegu",sans-serif;color:var(--ink);opacity:.7;text-align:center;padding:40px 0}
+#notice2{word-break:keep-all;position:absolute;left:0;right:0;bottom:10px;z-index:2;text-align:center;font:700 14px/1.3 "Gaegu",sans-serif;color:var(--ink);opacity:.55;pointer-events:none;padding:0 16px}
+#stage.m #notice2{font-size:13px;bottom:14px}
 /* 아주에게 편지 쓰기 */
 #write{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(40,28,16,.35)}
 #write.on{display:grid}
@@ -230,6 +232,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
     <div id="memoList"></div>
   </section>
   <div id="noteCount"></div>
+  <p id="notice2">디자인은 계속 수정 중이에요~ 보내진 메모는 없어지지 않으니 걱정하지 마세요!</p>
   <div id="write" role="dialog" aria-modal="true" aria-labelledby="wtitle">
     <form>
       <h2 id="wtitle">아주에게 하고 싶은 말</h2>
