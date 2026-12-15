@@ -49,7 +49,8 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 
 /* booth */
 .tile{position:absolute;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.tile.live{outline:2px solid var(--yellow);outline-offset:2px}
+.tile .nextmark{border:2px solid var(--yellow);box-shadow:0 0 8px rgba(255,191,60,.8);animation:mark 1.2s ease-in-out infinite}
+@keyframes mark{50%{border-color:#fff3c4;box-shadow:0 0 2px rgba(255,191,60,.4)}}
 .tile .win{position:absolute;overflow:hidden;background:#fff}
 .tile .win video,.tile .win img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile .win video{transform:scaleX(-1)}
@@ -198,7 +199,7 @@ const cutBtns=[...document.querySelectorAll('.cuts button')], notice=document.ge
 const HP=['.XXX...XXX.','X...X.X...X','X....X....X','X.........X','.X.......X.','..X.....X..','...X...X...','....X.X....','.....X.....'];
 document.getElementById('hp').innerHTML=HP.flatMap((r,y)=>[...r].map((c,x)=>c==='X'?`<rect x="${x}" y="${y}" width="1" height="1"/>`:'')).join('');
 let stream=null, mode=0, shots=[], busy=false, camErr=false, camMsg='';
-const video=document.createElement('video'); video.autoplay=true; video.muted=true; video.playsInline=true; video.setAttribute('playsinline',''); video.setAttribute('muted','');
+const video=document.createElement('video'); window.__v=video; video.autoplay=true; video.muted=true; video.playsInline=true; video.setAttribute('playsinline',''); video.setAttribute('muted','');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const COL={top:9,h:345,gap:5};
 function stopCam(){ if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} }
@@ -233,7 +234,8 @@ function render(){
   if(!mode){ // 고르기 전: 빈 칸 3개
     const h=(COL.h-COL.gap*2)/3;
     for(let i=0;i<3;i++){ const d=document.createElement('div'); d.className='slot'; d.style.top=(COL.top+i*(h+COL.gap))+'px'; d.style.height=h+'px';
-      if(i===0){ if(camErr){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; d.appendChild(m); } else if(stream){ d.classList.add('live'); d.appendChild(video); } }
+      if(camErr){ if(i===0){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; d.appendChild(m); } }
+      else if(stream){ d.appendChild(mkVid()); if(i===0) d.classList.add('live'); }
       slotsEl.appendChild(d); }
     video.play().catch(()=>{});
     return;
@@ -252,11 +254,10 @@ function render(){
       const i=wi++, w=document.createElement('div'); w.className='win'; w.dataset.i=i;
       w.style.cssText=`left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%`;
       if(shots[i]){ const im=new Image(); im.src=shots[i]; im.alt=`${i+1}번째 사진`; w.appendChild(im); }
-      else if(i===shots.length){
-        if(camErr){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; w.appendChild(m); }
-        else if(stream){ w.appendChild(video); el.classList.add('live'); }
-      }
+      else if(camErr){ if(i===shots.length){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; w.appendChild(m); } }
+      else if(stream){ w.appendChild(mkVid()); }
       el.appendChild(w);
+      if(i===shots.length && stream && !camErr){ const mk=document.createElement('div'); mk.className='over nextmark'; mk.style.cssText=w.style.cssText; el.appendChild(mk); }
     });
     const f=new Image(); f.className='frame'; f.src=FR[t].src; f.alt=''; el.appendChild(f);
     slotsEl.appendChild(el); y+=z.h+gap;
@@ -283,7 +284,13 @@ function choose(n){
 }
 cutBtns.forEach(b=>b.onclick=()=>choose(+b.dataset.n));
 function startBooth(){ mode=0; tiles=[]; shots=[]; busy=false; camErr=false; notice.classList.remove('on'); render(); startCam().then(render); }
+// 빈 칸마다 같은 카메라 화면을 보여주는 비디오
+function mkVid(){
+  const v=document.createElement('video'); v.autoplay=true; v.muted=true; v.playsInline=true;
+  v.setAttribute('playsinline',''); v.setAttribute('muted',''); v.srcObject=stream; v.play().catch(()=>{}); return v;
+}
 function grab(slot){
+  const video=slot.querySelector('video')||window.__v;
   const W=900, H=Math.round(W*slot.clientHeight/slot.clientWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d'), vw=video.videoWidth, vh=video.videoHeight, tr=W/H;
   let sw=vw,sh=vh,sx=0,sy=0; if(vw/vh>tr){sw=vh*tr;sx=(vw-sw)/2}else{sh=vw/tr;sy=(vh-sh)/2}
