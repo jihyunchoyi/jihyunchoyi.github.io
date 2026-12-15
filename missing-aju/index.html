@@ -85,10 +85,11 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #slots[data-fx=mono] video{filter:grayscale(1) contrast(1.12)}
 #slots[data-fx=retro] video{filter:sepia(.4) contrast(1.05) saturate(.85) brightness(1.04)}
 #slots[data-fx=noise] video{filter:contrast(1.08) saturate(.95)}
-.grain{position:absolute;inset:0;pointer-events:none;display:none;mix-blend-mode:overlay;opacity:.55;animation:grain .25s steps(1) infinite}
+.grain{position:absolute;inset:0;pointer-events:none;display:none;mix-blend-mode:overlay;opacity:.42;animation:grain .2s steps(1) infinite;image-rendering:auto}
 #slots[data-fx=noise] .grain{display:block}
-#slots[data-fx=retro] .grain{display:block;opacity:.3}
-@keyframes grain{0%{background-position:0 0}25%{background-position:-37px 21px}50%{background-position:19px -43px}75%{background-position:-11px 33px}}
+#slots[data-fx=retro] .grain{display:block;opacity:.26}
+#slots[data-fx=mono] .grain{display:block;opacity:.2}
+@keyframes grain{0%{background-position:0 0}25%{background-position:-23px 11px}50%{background-position:13px -29px}75%{background-position:-7px 19px}}
 .cuts button{position:relative}
 .cuts button::after{content:"";position:absolute;inset:-12px -3px}
 .cuts button:hover{background:#f3ead6}
@@ -331,10 +332,12 @@ const fxBtns=[...document.querySelectorAll('.fxs button')];
 fxBtns.forEach(b=>b.onclick=()=>{ fx=b.dataset.fx; slotsEl.dataset.fx=fx; fxBtns.forEach(o=>o.setAttribute('aria-pressed',String(o===b))); });
 slotsEl.dataset.fx=fx;
 // 움직이는 노이즈 무늬 (미리보기용)
-const GRAIN=(()=>{ const c=document.createElement('canvas'); c.width=c.height=96; const x=c.getContext('2d'), d=x.createImageData(96,96);
-  for(let i=0;i<d.data.length;i+=4){ const v=Math.random()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; }
+// 아주 잘게: 256px 무늬를 64px로 줄여 깔아서 입자 하나가 화면 픽셀보다 작게 보이도록
+const GRAIN=(()=>{ const N=256, c=document.createElement('canvas'); c.width=c.height=N; const x=c.getContext('2d'), d=x.createImageData(N,N);
+  for(let i=0;i<d.data.length;i+=4){ const v=128+(Math.random()-0.5)*200, ch=(Math.random()-0.5)*40;
+    d.data[i]=v+ch; d.data[i+1]=v-ch*0.5; d.data[i+2]=v+(Math.random()-0.5)*40; d.data[i+3]=255; }
   x.putImageData(d,0,0); return c.toDataURL(); })();
-function mkGrain(){ const g=document.createElement('div'); g.className='grain'; g.style.backgroundImage=`url(${GRAIN})`; return g; }
+function mkGrain(){ const g=document.createElement('div'); g.className='grain'; g.style.backgroundImage=`url(${GRAIN})`; g.style.backgroundSize='64px 64px'; return g; }
 // 사진에 필터 굽기 (모든 브라우저에서 같게 보이도록 직접 계산)
 function blurCanvas(c,r){
   if(r<0.5) return;
@@ -357,7 +360,7 @@ function tone(c,{b=1,ct=1,sat=1,sep=0,gray=0,grain=0}){
     if(gray){ r=g=bl=l*gray+r*(1-gray); }
     if(sep){ const sr=0.393*r+0.769*g+0.189*bl, sg=0.349*r+0.686*g+0.168*bl, sb=0.272*r+0.534*g+0.131*bl;
       r=r+(sr-r)*sep; g=g+(sg-g)*sep; bl=bl+(sb-bl)*sep; }
-    if(grain){ const n=(Math.random()-0.5)*grain; r+=n; g+=n; bl+=n; }
+    if(grain){ const n=(Math.random()-0.5)*grain, q=gray?0:0.35, cr=(Math.random()-0.5)*grain*q, cb=(Math.random()-0.5)*grain*q; r+=n+cr; g+=n-(cr+cb)*0.5; bl+=n+cb; }
     p[i]=r; p[i+1]=g; p[i+2]=bl;
   }
   x.putImageData(d,0,0);
@@ -365,9 +368,9 @@ function tone(c,{b=1,ct=1,sat=1,sep=0,gray=0,grain=0}){
 function applyFx(c,k){
   if(fx==='normal') return;
   if(fx==='blur'){ blurCanvas(c,1.1*k); return; }
-  if(fx==='noise'){ tone(c,{ct:1.08,sat:.95,grain:46}); return; }
-  if(fx==='mono'){ tone(c,{ct:1.12,gray:1,grain:10}); return; }
-  if(fx==='retro'){ tone(c,{b:1.04,ct:1.05,sat:.85,sep:.4,grain:24}); return; }
+  if(fx==='noise'){ tone(c,{ct:1.06,sat:.95,grain:34}); return; }
+  if(fx==='mono'){ tone(c,{ct:1.12,gray:1,grain:12}); return; }
+  if(fx==='retro'){ tone(c,{b:1.04,ct:1.05,sat:.85,sep:.4,grain:18}); return; }
   if(fx==='soft'){ // 뽀샤시: 밝고 부드럽게 + 은은한 빛번짐
     tone(c,{b:1.14,ct:.88,sat:.92});
     const g=document.createElement('canvas'); g.width=c.width; g.height=c.height; g.getContext('2d').drawImage(c,0,0);
