@@ -72,6 +72,23 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 .vdots{position:absolute;left:88px;width:3px;top:140px;height:23px;background:linear-gradient(#fff 0 3px,transparent 3px 9px,#fff 9px 12px,transparent 12px 19px,#fff 19px 22px,transparent 22px)}
 .cuts{position:absolute;left:19px;top:169px;display:flex;gap:6px}
 .cuts button{width:43px;height:14px;padding:0;border:0;background:#fff;color:#8c8270;font:300 9.5px/14px var(--dot);cursor:pointer;transition:background .15s,color .15s}
+.fxl{position:absolute;left:0;width:179px;top:14px;text-align:center;font:300 13px/1 var(--dot);color:#fff;letter-spacing:1px}
+.fxs{position:absolute;left:19px;top:32px;width:141px;display:grid;grid-template-columns:repeat(3,43px);gap:6px}
+.fxs button{position:relative;height:14px;padding:0;border:0;background:#fff;color:#8c8270;font:300 9.5px/14px var(--dot);cursor:pointer}
+.fxs button::after{content:"";position:absolute;inset:-4px -3px}
+.fxs button:hover{background:#f3ead6}
+.fxs button[aria-pressed=true]{background:var(--yellow);color:#111}
+.fxs button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+/* 카메라 화면 필터 미리보기 */
+#slots[data-fx=blur] video{filter:blur(1.1px)}
+#slots[data-fx=soft] video{filter:brightness(1.14) contrast(.88) saturate(.94) blur(.2px)}
+#slots[data-fx=mono] video{filter:grayscale(1) contrast(1.12)}
+#slots[data-fx=retro] video{filter:sepia(.4) contrast(1.05) saturate(.85) brightness(1.04)}
+#slots[data-fx=noise] video{filter:contrast(1.08) saturate(.95)}
+.grain{position:absolute;inset:0;pointer-events:none;display:none;mix-blend-mode:overlay;opacity:.55;animation:grain .25s steps(1) infinite}
+#slots[data-fx=noise] .grain{display:block}
+#slots[data-fx=retro] .grain{display:block;opacity:.3}
+@keyframes grain{0%{background-position:0 0}25%{background-position:-37px 21px}50%{background-position:19px -43px}75%{background-position:-11px 33px}}
 .cuts button{position:relative}
 .cuts button::after{content:"";position:absolute;inset:-12px -3px}
 .cuts button:hover{background:#f3ead6}
@@ -126,6 +143,15 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
       <!-- 포토부스 화면 -->
       <div class="screen" id="booth">
         <div id="slots"></div>
+        <div class="fxl">Filter.</div>
+        <div class="fxs" role="group" aria-label="필터 선택">
+          <button data-fx="normal" aria-pressed="true" aria-label="원본">normal</button>
+          <button data-fx="blur" aria-pressed="false" aria-label="블러">blur</button>
+          <button data-fx="noise" aria-pressed="false" aria-label="노이즈">noise</button>
+          <button data-fx="soft" aria-pressed="false" aria-label="뽀샤시">soft</button>
+          <button data-fx="mono" aria-pressed="false" aria-label="흑백">mono</button>
+          <button data-fx="retro" aria-pressed="false" aria-label="빈티지">retro</button>
+        </div>
         <div id="choose">Choose one!</div>
         <div class="vdots"></div>
         <div class="cuts" role="group" aria-label="컷 수 선택">
@@ -235,7 +261,7 @@ function render(){
     const h=(COL.h-COL.gap*2)/3;
     for(let i=0;i<3;i++){ const d=document.createElement('div'); d.className='slot'; d.style.top=(COL.top+i*(h+COL.gap))+'px'; d.style.height=h+'px';
       if(camErr){ if(i===0){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; d.appendChild(m); } }
-      else if(stream){ d.appendChild(mkVid()); if(i===0) d.classList.add('live'); }
+      else if(stream){ d.appendChild(mkVid()); d.appendChild(mkGrain()); if(i===0) d.classList.add('live'); }
       slotsEl.appendChild(d); }
     video.play().catch(()=>{});
     return;
@@ -255,7 +281,7 @@ function render(){
       w.style.cssText=`left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%`;
       if(shots[i]){ const im=new Image(); im.src=shots[i]; im.alt=`${i+1}번째 사진`; w.appendChild(im); }
       else if(camErr){ if(i===shots.length){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; w.appendChild(m); } }
-      else if(stream){ w.appendChild(mkVid()); }
+      else if(stream){ w.appendChild(mkVid()); w.appendChild(mkGrain()); }
       el.appendChild(w);
       if(i===shots.length && stream && !camErr){ const mk=document.createElement('div'); mk.className='over nextmark'; mk.style.cssText=w.style.cssText; el.appendChild(mk); }
     });
@@ -294,8 +320,60 @@ function grab(slot){
   const W=900, H=Math.round(W*slot.clientHeight/slot.clientWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
   const x=c.getContext('2d'), vw=video.videoWidth, vh=video.videoHeight, tr=W/H;
   let sw=vw,sh=vh,sx=0,sy=0; if(vw/vh>tr){sw=vh*tr;sx=(vw-sw)/2}else{sh=vw/tr;sy=(vh-sh)/2}
-  x.translate(W,0); x.scale(-1,1); x.drawImage(video,sx,sy,sw,sh,0,0,W,H);
+  x.translate(W,0); x.scale(-1,1); x.drawImage(video,sx,sy,sw,sh,0,0,W,H); x.setTransform(1,0,0,1,0,0);
+  applyFx(c, W/slot.clientWidth);
   return c.toDataURL('image/jpeg',.92);
+}
+
+// ---- 필터 (블러 / 노이즈 / 뽀샤시 / 흑백 / 빈티지) ----
+let fx='normal';
+const fxBtns=[...document.querySelectorAll('.fxs button')];
+fxBtns.forEach(b=>b.onclick=()=>{ fx=b.dataset.fx; slotsEl.dataset.fx=fx; fxBtns.forEach(o=>o.setAttribute('aria-pressed',String(o===b))); });
+slotsEl.dataset.fx=fx;
+// 움직이는 노이즈 무늬 (미리보기용)
+const GRAIN=(()=>{ const c=document.createElement('canvas'); c.width=c.height=96; const x=c.getContext('2d'), d=x.createImageData(96,96);
+  for(let i=0;i<d.data.length;i+=4){ const v=Math.random()*255; d.data[i]=d.data[i+1]=d.data[i+2]=v; d.data[i+3]=255; }
+  x.putImageData(d,0,0); return c.toDataURL(); })();
+function mkGrain(){ const g=document.createElement('div'); g.className='grain'; g.style.backgroundImage=`url(${GRAIN})`; return g; }
+// 사진에 필터 굽기 (모든 브라우저에서 같게 보이도록 직접 계산)
+function blurCanvas(c,r){
+  if(r<0.5) return;
+  const x=c.getContext('2d'), f=Math.max(1.5,r*1.6), t=document.createElement('canvas');
+  t.width=Math.max(1,Math.round(c.width/f)); t.height=Math.max(1,Math.round(c.height/f));
+  const tx=t.getContext('2d'); tx.imageSmoothingQuality='high'; tx.drawImage(c,0,0,t.width,t.height);
+  // 두 번 흐리게 해서 계단 없이 부드럽게
+  const t2=document.createElement('canvas'); t2.width=Math.max(1,Math.round(t.width/1.5)); t2.height=Math.max(1,Math.round(t.height/1.5));
+  t2.getContext('2d').drawImage(t,0,0,t2.width,t2.height); tx.clearRect(0,0,t.width,t.height); tx.drawImage(t2,0,0,t.width,t.height);
+  x.imageSmoothingQuality='high'; x.clearRect(0,0,c.width,c.height); x.drawImage(t,0,0,c.width,c.height);
+}
+function tone(c,{b=1,ct=1,sat=1,sep=0,gray=0,grain=0}){
+  const x=c.getContext('2d'), d=x.getImageData(0,0,c.width,c.height), p=d.data;
+  for(let i=0;i<p.length;i+=4){
+    let r=p[i],g=p[i+1],bl=p[i+2];
+    r*=b; g*=b; bl*=b;
+    r=(r-128)*ct+128; g=(g-128)*ct+128; bl=(bl-128)*ct+128;
+    const l=0.299*r+0.587*g+0.114*bl;
+    r=l+(r-l)*sat; g=l+(g-l)*sat; bl=l+(bl-l)*sat;
+    if(gray){ r=g=bl=l*gray+r*(1-gray); }
+    if(sep){ const sr=0.393*r+0.769*g+0.189*bl, sg=0.349*r+0.686*g+0.168*bl, sb=0.272*r+0.534*g+0.131*bl;
+      r=r+(sr-r)*sep; g=g+(sg-g)*sep; bl=bl+(sb-bl)*sep; }
+    if(grain){ const n=(Math.random()-0.5)*grain; r+=n; g+=n; bl+=n; }
+    p[i]=r; p[i+1]=g; p[i+2]=bl;
+  }
+  x.putImageData(d,0,0);
+}
+function applyFx(c,k){
+  if(fx==='normal') return;
+  if(fx==='blur'){ blurCanvas(c,1.1*k); return; }
+  if(fx==='noise'){ tone(c,{ct:1.08,sat:.95,grain:46}); return; }
+  if(fx==='mono'){ tone(c,{ct:1.12,gray:1,grain:10}); return; }
+  if(fx==='retro'){ tone(c,{b:1.04,ct:1.05,sat:.85,sep:.4,grain:24}); return; }
+  if(fx==='soft'){ // 뽀샤시: 밝고 부드럽게 + 은은한 빛번짐
+    tone(c,{b:1.14,ct:.88,sat:.92});
+    const g=document.createElement('canvas'); g.width=c.width; g.height=c.height; g.getContext('2d').drawImage(c,0,0);
+    blurCanvas(g,3.5*k); const x=c.getContext('2d'); x.globalAlpha=.38; x.globalCompositeOperation='screen'; x.drawImage(g,0,0);
+    x.globalAlpha=1; x.globalCompositeOperation='source-over';
+  }
 }
 heart.onclick=async()=>{
   if(busy) return;
