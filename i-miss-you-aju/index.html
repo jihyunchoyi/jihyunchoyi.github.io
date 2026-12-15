@@ -441,17 +441,17 @@ header{display:none}
 </div>
   <div id="notes" aria-label="아주에게 온 메모들"></div>
   <div id="mSeason" class="mOnly" role="group" aria-label="계절 바꾸기"><button data-s="spring">봄</button><button data-s="summer">여름</button><button data-s="fall">가을</button><button data-s="winter">겨울</button></div>
-  <button id="memoGo" class="mOnly">아주에게 온 메모 보러 가기 <small id="memoGoN"></small></button>
-  <button id="memoWrite" class="mOnly">아주에게 메모 남기기 ✎</button>
-  <section id="memoPage" aria-label="아주에게 온 메모">
+  <button id="memoGo" class="mOnly">아주에게 온 편지 보러 가기 <small id="memoGoN"></small></button>
+  <button id="memoWrite" class="mOnly">아주에게 편지 남기기 ✎</button>
+  <section id="memoPage" aria-label="아주에게 온 편지">
     <h2>To. 아주 ♡</h2>
-    <div class="sub" id="memoSub">친구들이 아주에게 남긴 메모예요</div>
-    <button class="add" id="memoAdd">메모 남기기 ✎</button>
+    <div class="sub" id="memoSub">친구들이 아주에게 남긴 편지예요</div>
+    <button class="add" id="memoAdd">편지 남기기 ✎</button>
     <div id="memoList"></div>
   </section>
   <div id="noteCount"></div>
   <div id="visitCount" aria-live="polite"></div>
-  <p id="notice2">디자인은 계속 수정 중이에요~ 보내진 메모는 없어지지 않으니 걱정하지 마세요!</p>
+  <p id="notice2">디자인은 계속 수정 중이에요~ 보내진 편지는 없어지지 않으니 걱정하지 마세요!</p>
   <div id="write" role="dialog" aria-modal="true" aria-labelledby="wtitle">
     <form>
       <h2 id="wtitle">아주에게 하고 싶은 말</h2>
@@ -1117,8 +1117,8 @@ function endDrag(){
 notesEl.addEventListener('pointerup',endDrag); notesEl.addEventListener('pointercancel',endDrag);
 function renderMemoPage(){
   const list=document.getElementById('memoList'); list.innerHTML='';
-  document.getElementById('memoSub').textContent=allNotes.length?`친구들이 아주에게 남긴 메모 ${allNotes.length}장`:'친구들이 아주에게 남긴 메모예요';
-  if(!allNotes.length){ const e=document.createElement('div'); e.className='empty'; e.style.width='100%'; e.textContent='아직 메모가 없어요. 첫 메모를 남겨주세요!'; list.appendChild(e); return; }
+  document.getElementById('memoSub').textContent=allNotes.length?`친구들이 아주에게 남긴 편지 ${allNotes.length}장`:'친구들이 아주에게 남긴 편지예요';
+  if(!allNotes.length){ const e=document.createElement('div'); e.className='empty'; e.style.width='100%'; e.textContent='아직 편지가 없어요. 첫 편지를 남겨주세요!'; list.appendChild(e); return; }
   allNotes.forEach((n,i)=>{ const e=noteEl(n,[0,0]); e.style.left=''; e.style.top=''; const w=Math.round(Math.min(330,Math.max(112,90+[...n.message].length*4.6))); e.style.width=w+'px'; if(w>200){ const r=(parseFloat(e.style.getPropertyValue('--r'))||0)*.35; e.style.setProperty('--r',r+'deg'); e.style.transform=`rotate(${r}deg)`; } e.style.animationDelay=Math.min(i,12)*0.04+'s'; list.appendChild(e); });
 }
 // 연결 전에 이 기기에만 저장됐던 메모를 한 번만 공용 메모판으로 옮기기
