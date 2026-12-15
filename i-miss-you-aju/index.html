@@ -120,6 +120,23 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 @keyframes stick{0%{opacity:0;transform:translateY(-10px) rotate(var(--r)) scale(1.05)}100%{opacity:1;transform:rotate(var(--r))}}
 #noteCount{position:absolute;right:50px;top:30px;font:700 20px/1 "Gaegu",sans-serif;color:var(--ink);z-index:2}
 #stage.m #noteCount{right:16px;top:auto;bottom:8px;font-size:16px}
+/* 모바일 전용: 메모 페이지 + 홈 버튼 */
+.mOnly{display:none}
+#stage.m .mOnly{display:block}
+#stage.m #notes,#stage.m #noteCount{display:none}
+#memoGo,#memoWrite{position:absolute;left:20px;width:350px;border:0;font:700 21px/1 "Gaegu",sans-serif;cursor:pointer;box-shadow:2px 5px 10px rgba(0,0,0,.15)}
+#memoGo{top:580px;height:64px;background:#fff3a8;color:#3b2a1a;transform:rotate(-1deg);text-align:left;padding:0 20px}
+#memoGo small{float:right;font-size:17px;opacity:.7;margin-top:3px}
+#memoWrite{top:662px;height:52px;background:var(--cyan);color:#fff;transform:rotate(.8deg)}
+#memoPage{position:absolute;left:0;right:0;top:61px;bottom:0;z-index:15;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:none !important;padding:18px 14px 40px}
+#memoPage.on{display:block !important}
+#memoPage h2{font:700 32px/1.1 "Gaegu",sans-serif;color:var(--ink);margin:0}
+#memoPage .sub{font:700 17px/1.3 "Gaegu",sans-serif;color:var(--ink);opacity:.7;margin:4px 0 14px}
+#memoPage .add{display:block;width:100%;height:50px;border:0;background:var(--cyan);color:#fff;font:700 21px/1 "Gaegu",sans-serif;margin-bottom:22px;cursor:pointer}
+#memoList{display:grid;grid-template-columns:1fr 1fr;gap:20px 14px}
+#memoList .note{position:relative;left:auto;top:auto;width:auto;min-height:110px}
+#memoList .note .msg{display:block;-webkit-line-clamp:unset;min-height:0}
+#memoPage .empty{font:700 19px/1.4 "Gaegu",sans-serif;color:var(--ink);opacity:.7;text-align:center;padding:40px 0}
 /* 아주에게 편지 쓰기 */
 #write{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(40,28,16,.35)}
 #write.on{display:grid}
@@ -204,6 +221,14 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
   <button id="back" style="display:none" aria-label="홈으로 돌아가기">&lt; HOME</button>
 
   <div id="notes" aria-label="아주에게 온 메모들"></div>
+  <button id="memoGo" class="mOnly">아주에게 온 메모 보러 가기 <small id="memoGoN"></small></button>
+  <button id="memoWrite" class="mOnly">아주에게 메모 남기기 ✎</button>
+  <section id="memoPage" aria-label="아주에게 온 메모">
+    <h2>To. 아주 ♡</h2>
+    <div class="sub" id="memoSub">친구들이 아주에게 남긴 메모예요</div>
+    <button class="add" id="memoAdd">메모 남기기 ✎</button>
+    <div id="memoList"></div>
+  </section>
   <div id="noteCount"></div>
   <div id="write" role="dialog" aria-modal="true" aria-labelledby="wtitle">
     <form>
@@ -231,6 +256,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 <script>
 {
 const stage=document.getElementById('stage');
+const memoPage=document.getElementById('memoPage');
 // 화면 배치: 데스크톱(가로) / 모바일(세로)
 const DESK={w:1288,h:725,k:1,start:{x:158,y:388},zones:[{x0:0,x1:168,y0:90,y1:410},{x0:842,x1:1000,y0:90,y1:400}]};
 const MOB ={w:390,h:860,k:0.8,start:{x:12,y:600},zones:[{x0:0,x1:164,y0:576,y1:612}]};
@@ -244,6 +270,7 @@ function fit(){
   stage.style.transform=`translateX(-50%) scale(${s})`;
   stage.style.top=Math.max(0,(ih-next.h*s)/2)+'px';
   if(L!==next){ L=next; pos={...L.start}; target=null; paws.innerHTML=''; place(); renderNotes(); }
+  if(!m && memoPage.classList.contains('on') && typeof go==='function') go('home');
 }
 addEventListener('resize',fit);
 
@@ -258,12 +285,16 @@ g.innerHTML=`<g stroke="#ffbf3c" stroke-width="6" fill="#ffbf3c">${circ}${fill}<
 
 const home=document.getElementById('home'),booth=document.getElementById('booth'),extra=document.getElementById('boothExtra'),enter=document.getElementById('enter');
 function go(page){
-  const b=page==='booth';
+  if(page==='memo' && !stage.classList.contains('m')) page='home';
+  const b=page==='booth', mm=page==='memo';
+  memoPage.classList.toggle('on',mm);
   home.classList.toggle('on',!b); booth.classList.toggle('on',b); extra.classList.toggle('on',b);
-  enter.style.display=b?'none':''; back.style.display=b?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
+  enter.style.display=(b||mm)?'none':''; back.style.display=(b||mm)?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
   b?(startBooth(),startWalk()):(stopCam(),stopWalk(),loadNotes());
-  notesEl.classList.toggle('off',b); countEl.style.display=b?'none':'';
-  if(location.hash!==(b?'#booth':'')) history.replaceState(null,'',b?'#booth':location.pathname);
+  notesEl.classList.toggle('off',b||mm); countEl.style.display=(b||mm)?'none':'';
+  document.getElementById('memoGo').style.visibility=document.getElementById('memoWrite').style.visibility=(b||mm)?'hidden':'';
+  const hh=b?'#booth':mm?'#memo':''; if(location.hash!==hh) history.replaceState(null,'',hh||location.pathname);
+  if(mm){ memoPage.scrollTop=0; renderMemoPage(); }
 }
 
 // ---- 컷 선택 + 웹캠 촬영 ----
@@ -624,7 +655,7 @@ async function addNote(name,message){
 }
 // 메모가 붙을 자리 (카드 양옆 / 모바일은 카드 아래)
 function noteSlots(){
-  if(L===MOB) return [[14,566],[204,574],[20,708],[198,716]];
+  if(L===MOB) return [];
   const xs=[36,232,852,1050], ys=[104,262,420,572], out=[];
   ys.forEach((y,yi)=>xs.forEach((x,xi)=>out.push([x+(yi%2?14:0),y])));
   return out;
@@ -645,6 +676,8 @@ function renderNotes(){
   shown=allNotes.slice(0,slots.length);
   shown.forEach((n,i)=>{ const e=noteEl(n,slots[i]); e.style.animationDelay=(i*0.06)+'s'; notesEl.appendChild(e); });
   countEl.textContent=allNotes.length?`아주에게 온 메모 ${allNotes.length}장`:'';
+  document.getElementById('memoGoN').textContent=allNotes.length?`${allNotes.length}장`:'';
+  if(memoPage.classList.contains('on')) renderMemoPage();
   clearInterval(cycleT);
   if(allNotes.length>slots.length) cycleT=setInterval(()=>{ // 메모가 많으면 하나씩 바꿔 보여주기
     const hidden=allNotes.filter(n=>!shown.includes(n)); if(!hidden.length) return;
@@ -652,12 +685,21 @@ function renderNotes(){
     shown[i]=n; const e=noteEl(n,slots[i]); notesEl.children[i].replaceWith(e);
   },5000);
 }
+function renderMemoPage(){
+  const list=document.getElementById('memoList'); list.innerHTML='';
+  document.getElementById('memoSub').textContent=allNotes.length?`친구들이 아주에게 남긴 메모 ${allNotes.length}장`:'친구들이 아주에게 남긴 메모예요';
+  if(!allNotes.length){ const e=document.createElement('div'); e.className='empty'; e.style.gridColumn='1/-1'; e.textContent='아직 메모가 없어요. 첫 메모를 남겨주세요!'; list.appendChild(e); return; }
+  allNotes.forEach((n,i)=>{ const e=noteEl(n,[0,0]); e.style.left=''; e.style.top=''; e.style.animationDelay=Math.min(i,12)*0.04+'s'; list.appendChild(e); });
+}
 async function loadNotes(){ try{ allNotes=await fetchNotes(); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
 // 편지 쓰기 창
 const wform=writeEl.querySelector('form'), wmsg=document.getElementById('wmsg'), wname=document.getElementById('wname'), werr=document.getElementById('werr'), wbody=writeEl.querySelector('.body');
 function openWrite(){ werr.textContent=''; writeEl.classList.add('on'); wbody.style.display=''; const d=writeEl.querySelector('.done'); if(d) d.remove(); setTimeout(()=>wmsg.focus(),50); }
 function closeWrite(){ writeEl.classList.remove('on'); }
 letterBtn.onclick=openWrite;
+document.getElementById('memoWrite').onclick=openWrite;
+document.getElementById('memoAdd').onclick=openWrite;
+document.getElementById('memoGo').onclick=()=>go('memo');
 writeEl.querySelector('.close').onclick=closeWrite;
 writeEl.addEventListener('pointerdown',e=>{ if(e.target===writeEl) closeWrite(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&writeEl.classList.contains('on')) closeWrite(); });
@@ -685,7 +727,7 @@ const back=document.getElementById('back'); back.onclick=()=>go('home');
 const t=document.getElementById('title');
 t.onclick=()=>go('home'); t.onkeydown=e=>{if(e.key==='Enter')go('home')};
 fit();
-go(location.hash==='#booth'?'booth':'home');
+go(location.hash==='#booth'?'booth':location.hash==='#memo'?'memo':'home');
 }
 </script>
 </body>
