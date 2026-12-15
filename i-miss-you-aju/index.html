@@ -123,13 +123,15 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 /* 홈 화면 배경의 메모들 */
 #notes{position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity .4s}
 #notes.off{opacity:0;visibility:hidden}
+#notes .note{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#notes .note.drag{animation:none;transform:rotate(calc(var(--r) * .4)) scale(1.06)!important;box-shadow:6px 16px 26px rgba(0,0,0,.28);transition:none}
 #notes .note .msg{display:block;-webkit-line-clamp:unset;max-height:88px;min-height:60px;overflow:hidden;line-height:1.2}
 #notes .note.clip .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;max-height:none;line-height:1.32}
-#notes .note.clip{pointer-events:auto;cursor:inherit;transition:box-shadow .2s}
-#notes .note.clip:hover{animation:none;transform:rotate(0deg) scale(1.12)!important;z-index:20;box-shadow:3px 10px 22px rgba(0,0,0,.25)}
-#notes .note.clip:hover .msg{display:block;-webkit-line-clamp:unset;max-height:none}
+#notes .note.clip{transition:box-shadow .2s}
+#notes .note.clip:hover:not(.drag){animation:none;transform:rotate(0deg) scale(1.12)!important;z-index:20;box-shadow:3px 10px 22px rgba(0,0,0,.25)}
+#notes .note.clip:hover:not(.drag) .msg{display:block;-webkit-line-clamp:unset;max-height:none}
 #notes .note.clip .from::before{content:"↗ 마우스를 올리면 전체 보기";display:block;font-size:11px;opacity:.6;margin-bottom:1px}
-#notes .note.clip:hover .from::before{display:none}
+#notes .note.clip:hover:not(.drag) .from::before{display:none}
 .note{position:absolute;width:172px;min-height:118px;padding:12px 14px 10px;font:700 16px/1.25 "Gaegu",sans-serif;color:#3b2a1a;box-shadow:2px 6px 12px rgba(0,0,0,.18);word-break:keep-all;overflow-wrap:anywhere;animation:stick .5s ease-out both}
 .note::before{content:"";position:absolute;left:50%;top:-8px;width:54px;height:18px;margin-left:-27px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:rotate(-3deg)}
 .note .to{font-size:13px;opacity:.65;margin-bottom:3px}
@@ -720,6 +722,7 @@ function noteEl(n,slot){
   const to=document.createElement('div'); to.className='to'; to.textContent='to. 아주';
   const m=document.createElement('div'); m.className='msg'; m.textContent=n.message;
   const f=document.createElement('div'); f.className='from'; f.textContent='- '+(n.name&&n.name.trim()?n.name.trim():'익명');
+  d.addEventListener('animationend',()=>{ d.style.animation='none'; },{once:true});
   d.append(to,m,f); return d;
 }
 // 긴 메모는 글자 크기를 줄여 한 장에 다 들어가게, 그래도 넘치면 마우스를 올려 전체 보기
@@ -730,20 +733,49 @@ function fitNote(e){
 }
 function fitAllNotes(){ notesEl.querySelectorAll('.note').forEach(fitNote); }
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitAllNotes());
+// 메모가 많아져도 다른 페이지로 넘기지 않고 전부 한 화면에 (넘치는 메모는 양옆에 겹쳐서 붙임)
+function extraSlot(n,k){
+  let h=hash((n.id||n.created_at)+'x'+k); const rnd=()=>{ h=Math.imul(h^(h>>>15),2246822507)^Math.imul(h^(h>>>13),3266489909); h^=h>>>16; return (h>>>0)/4294967296; };
+  rnd(); const left=rnd()<.5;
+  return [left?(10+rnd()*260):(840+rnd()*270), 96+rnd()*470];
+}
+let notePos={}; try{ notePos=JSON.parse(localStorage.getItem('aju-note-pos')||'{}')||{}; }catch(e){}
+let dragging=null, pendingRender=false, topZ=30;
 function renderNotes(){
-  const slots=noteSlots(); notesEl.innerHTML='';
-  shown=allNotes.slice(0,slots.length);
-  shown.forEach((n,i)=>{ const e=noteEl(n,slots[i]); e.style.animationDelay=(i*0.06)+'s'; notesEl.appendChild(e); fitNote(e); });
+  if(dragging){ pendingRender=true; return; }
+  const slots=noteSlots(); notesEl.innerHTML=''; clearInterval(cycleT);
+  const list=slots.length?allNotes.map((n,i)=>[n, i<slots.length?slots[i]:extraSlot(n,i)]):[];
+  shown=list.map(x=>x[0]);
+  // 넘치는(오래된) 메모가 아래에, 최근 메모가 위에 오도록
+  list.slice(slots.length).concat(list.slice(0,slots.length)).forEach(([n,slot],i)=>{
+    const e=noteEl(n,slot), sp=notePos[n.id];
+    if(sp){ e.style.left=sp[0]+'px'; e.style.top=sp[1]+'px'; }
+    e.style.animationDelay=Math.min(i,20)*0.05+'s'; e.dataset.id=n.id||''; notesEl.appendChild(e); fitNote(e);
+  });
   countEl.textContent=allNotes.length?`아주에게 온 메모 ${allNotes.length}장`:'';
   document.getElementById('memoGoN').textContent=allNotes.length?`${allNotes.length}장`:'';
   if(memoPage.classList.contains('on')) renderMemoPage();
-  clearInterval(cycleT);
-  if(allNotes.length>slots.length) cycleT=setInterval(()=>{ // 메모가 많으면 하나씩 바꿔 보여주기
-    const hidden=allNotes.filter(n=>!shown.includes(n)); if(!hidden.length) return;
-    const i=Math.floor(Math.random()*shown.length), n=hidden[Math.floor(Math.random()*hidden.length)];
-    shown[i]=n; const e=noteEl(n,slots[i]); notesEl.children[i].replaceWith(e); fitNote(e);
-  },5000);
 }
+// 메모 드래그해서 옮기기
+notesEl.addEventListener('pointerdown',ev=>{
+  const e=ev.target.closest('.note'); if(!e||ev.button>0) return;
+  ev.preventDefault();
+  const st=document.getElementById('stage'), sc=st.getBoundingClientRect().width/st.offsetWidth||1;
+  dragging={e,sx:ev.clientX,sy:ev.clientY,x:e.offsetLeft,y:e.offsetTop,sc,moved:false};
+  e.style.zIndex=++topZ; e.style.animation='none'; e.classList.add('drag'); e.setPointerCapture(ev.pointerId);
+});
+notesEl.addEventListener('pointermove',ev=>{
+  if(!dragging) return; const d=dragging;
+  const dx=(ev.clientX-d.sx)/d.sc, dy=(ev.clientY-d.sy)/d.sc; if(Math.abs(dx)+Math.abs(dy)>2) d.moved=true;
+  const x=Math.max(0,Math.min(1288-d.e.offsetWidth,d.x+dx)), y=Math.max(60,Math.min(725-d.e.offsetHeight,d.y+dy));
+  d.e.style.left=x+'px'; d.e.style.top=y+'px';
+});
+function endDrag(){
+  if(!dragging) return; const d=dragging; dragging=null; d.e.classList.remove('drag');
+  if(d.moved&&d.e.dataset.id){ notePos[d.e.dataset.id]=[d.e.offsetLeft,d.e.offsetTop]; try{ localStorage.setItem('aju-note-pos',JSON.stringify(notePos)); }catch(e){} }
+  if(pendingRender){ pendingRender=false; renderNotes(); }
+}
+notesEl.addEventListener('pointerup',endDrag); notesEl.addEventListener('pointercancel',endDrag);
 function renderMemoPage(){
   const list=document.getElementById('memoList'); list.innerHTML='';
   document.getElementById('memoSub').textContent=allNotes.length?`친구들이 아주에게 남긴 메모 ${allNotes.length}장`:'친구들이 아주에게 남긴 메모예요';
