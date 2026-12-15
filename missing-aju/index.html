@@ -324,25 +324,60 @@ function cover(ctx,img,x,y,w,h){
   const r=Math.max(w/img.width,h/img.height), sw=w/r, sh=h/r;
   ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
 }
+// 한 프레임(사진+프레임)을 폴라로이드처럼 흰 테두리를 둘러 그림
+function drawTile(t,frame,photos,startIdx,W){
+  const h=W/FR[t].ar, bd=Math.round(W*0.035), bot=Math.round(W*0.11);
+  const c=document.createElement('canvas'); c.width=W+bd*2; c.height=h+bd+bot;
+  const x=c.getContext('2d'); x.fillStyle='#f7f3ec'; x.fillRect(0,0,c.width,c.height);
+  let i=startIdx;
+  FR[t].wins.forEach(r=>{ const p=photos[i++]; if(p) cover(x,p,bd+r[0]*W,bd+r[1]*h,r[2]*W,r[3]*h); });
+  x.drawImage(frame,bd,bd,W,h);
+  return c;
+}
 async function compose(){
-  const W=900, pad=36, gap=26, foot=96;
+  const CW=1200, pad=40, banH=170, holeY=pad+banH+24, PX=pad, PY=holeY+22, PW=CW-pad*2, PH=1180, foot=120;
+  const c=document.createElement('canvas'); c.width=CW; c.height=PY+PH+foot;
+  const x=c.getContext('2d');
+  try{ await document.fonts.load('300 100px Doto'); }catch(e){}
+  // 흰 카드
+  x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  // 빛나는 간판
+  x.save(); x.shadowColor='rgba(255,196,70,.55)'; x.shadowBlur=60;
+  const g=x.createRadialGradient(CW/2,pad+banH/2,10,CW/2,pad+banH/2,PW*0.55);
+  g.addColorStop(0,'#fff6d6'); g.addColorStop(.5,'#ffe6a0'); g.addColorStop(.85,'#ffd068'); g.addColorStop(1,'#ffc44a');
+  x.fillStyle=g; x.fillRect(pad,pad,PW,banH); x.restore();
+  x.fillStyle='#2a1c0c'; x.font='300 112px Doto, monospace'; x.textAlign='center'; x.textBaseline='middle';
+  x.shadowColor='rgba(255,236,170,.7)'; x.shadowBlur=14; x.fillText('Photo booth',CW/2,pad+banH/2+6); x.shadowBlur=0;
+  // 구멍 3개
+  x.fillStyle='#d3d3d3'; [0.205,0.5,0.795].forEach(f=>{ x.beginPath(); x.arc(pad+PW*f,holeY,15,0,7); x.fill(); });
+  // 나무판
+  const bg=getComputedStyle(document.querySelector('.panel')).backgroundImage.match(/url\("?(data:image\/jpeg[^")]+)"?\)/);
+  if(bg){ const wood=await loadImg(bg[1]); cover(x,wood,PX,PY,PW,PH); } else { x.fillStyle='#7a6d52'; x.fillRect(PX,PY,PW,PH); }
+  const lg=x.createRadialGradient(CW/2,PY,0,CW/2,PY,PW*0.6); lg.addColorStop(0,'rgba(255,214,130,.22)'); lg.addColorStop(1,'rgba(255,214,130,0)');
+  x.fillStyle=lg; x.fillRect(PX,PY,PW,PH);
+  const sh=x.createLinearGradient(0,PY,0,PY+30); sh.addColorStop(0,'rgba(0,0,0,.2)'); sh.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=sh; x.fillRect(PX,PY,PW,30);
+  // 사진 붙이기 (홈 화면 콜라주처럼 기울여서)
   const frames=await Promise.all(tiles.map(t=>loadImg(FR[t].src)));
   const photos=await Promise.all(shots.map(loadImg));
-  const hs=tiles.map(t=>W/FR[t].ar);
-  const c=document.createElement('canvas');
-  c.width=W+pad*2; c.height=pad+hs.reduce((a,b)=>a+b,0)+gap*(tiles.length-1)+foot;
-  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
-  let y=pad, wi=0;
+  const n=tiles.length, jit=()=>Math.random()*4-2;
+  const L = mode===4 ? {w:0.47,spots:[[.28,.26,-6],[.73,.29,5],[.29,.73,4],[.72,.75,-5]]}
+          : mode===2 ? {w:0.56,spots:[[.5,.5,-3]]}
+          :         {w:0.82,spots:[[.5,.5,-3]]};
+  let idx=0;
   tiles.forEach((t,ti)=>{
-    const h=hs[ti];
-    FR[t].wins.forEach(r=>{ const p=photos[wi++]; if(p) cover(x,p,pad+r[0]*W,y+r[1]*h,r[2]*W,r[3]*h); });
-    x.drawImage(frames[ti],pad,y,W,h); y+=h+gap;
+    const tc=drawTile(t,frames[ti],photos,idx,Math.round(PW*L.w)); idx+=FR[t].wins.length;
+    const [fx,fy,rot]=L.spots[ti];
+    x.save(); x.beginPath(); x.rect(PX,PY,PW,PH); x.clip();
+    x.translate(PX+PW*fx,PY+PH*fy); x.rotate((rot+jit())*Math.PI/180);
+    x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=22; x.shadowOffsetX=6; x.shadowOffsetY=12;
+    x.drawImage(tc,-tc.width/2,-tc.height/2);
+    x.restore();
   });
-  try{ await document.fonts.load('300 40px Doto'); }catch(e){}
+  // 아래 문구
   const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-  const fy=c.height-foot/2+4; x.fillStyle='#5b4630'; x.textBaseline='middle';
-  x.font='300 40px Doto, monospace'; x.textAlign='left'; x.fillText('Missing Aju...',pad,fy);
-  x.font='300 26px Doto, monospace'; x.textAlign='right'; x.fillText(ds,c.width-pad,fy);
+  const fy=PY+PH+foot/2; x.fillStyle='#5b4630'; x.textBaseline='middle';
+  x.font='300 48px Doto, monospace'; x.textAlign='left'; x.fillText('Missing Aju...',pad,fy);
+  x.font='300 30px Doto, monospace'; x.textAlign='right'; x.fillText(ds,CW-pad,fy);
   return {c,ds};
 }
 saveBtn.onclick=async()=>{
