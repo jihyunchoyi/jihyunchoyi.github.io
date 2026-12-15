@@ -131,6 +131,8 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 @keyframes stick{0%{opacity:0;transform:translateY(-10px) rotate(var(--r)) scale(1.05)}100%{opacity:1;transform:rotate(var(--r))}}
 #noteCount{position:absolute;right:50px;top:30px;font:700 20px/1 "Gaegu",sans-serif;color:var(--ink);z-index:2}
 #stage.m #noteCount{right:16px;top:auto;bottom:8px;font-size:16px}
+#visitCount{position:absolute;right:50px;top:54px;z-index:2;font:700 15px/1 "Gaegu",sans-serif;color:var(--ink);opacity:.7}
+#stage.m #visitCount{right:0;left:0;top:732px;text-align:center;font-size:16px}
 /* 모바일 전용: 메모 페이지 + 홈 버튼 */
 .mOnly{display:none}
 #stage.m .mOnly{display:block}
@@ -248,6 +250,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
     <div id="memoList"></div>
   </section>
   <div id="noteCount"></div>
+  <div id="visitCount" aria-live="polite"></div>
   <p id="notice2">디자인은 계속 수정 중이에요~ 보내진 메모는 없어지지 않으니 걱정하지 마세요!</p>
   <div id="write" role="dialog" aria-modal="true" aria-labelledby="wtitle">
     <form>
@@ -311,7 +314,7 @@ function go(page){
   home.classList.toggle('on',!b); booth.classList.toggle('on',b); extra.classList.toggle('on',b);
   enter.style.display=(b||mm)?'none':''; back.style.display=(b||mm)?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
   b?(startBooth(),startWalk(),showHint()):(stopCam(),stopWalk(),loadNotes());
-  notesEl.classList.toggle('off',b||mm); countEl.style.display=(b||mm)?'none':'';
+  notesEl.classList.toggle('off',b||mm); countEl.style.display=(b||mm)?'none':''; visitEl.style.display=(b||mm)?'none':'';
   document.getElementById('memoGo').style.visibility=document.getElementById('memoWrite').style.visibility=(b||mm)?'hidden':'';
   const hh=b?'#booth':mm?'#memo':''; if(location.hash!==hh) history.replaceState(null,'',hh||location.pathname);
   if(mm){ memoPage.scrollTop=0; renderMemoPage(); }
@@ -781,6 +784,23 @@ wform.onsubmit=async e=>{
   }catch(err){ werr.textContent='보내지 못했어요. 잠시 후 다시 시도해 주세요.'; }
   finally{ btn.disabled=false; btn.textContent='보내기'; }
 };
+
+// ---- 방문자 수 (하루에 기기당 한 번만 셈) ----
+const visitEl=document.getElementById('visitCount');
+function kstDay(){ return new Date(Date.now()+9*3600e3).toISOString().slice(0,10); }
+async function countVisit(){
+  if(!online()) return;
+  let seen=''; try{ seen=localStorage.getItem('aju-visit-day')||''; }catch(e){}
+  const fn=seen===kstDay()?'aju_visit_counts':'aju_visit';
+  try{
+    const r=await fetch(`${SUPA.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json'},body:'{}'});
+    if(!r.ok) return;
+    const [v]=await r.json(); if(!v) return;
+    if(fn==='aju_visit'){ try{ localStorage.setItem('aju-visit-day',kstDay()); }catch(e){} }
+    visitEl.textContent=`오늘 ${Number(v.today).toLocaleString()}명 · 지금까지 ${Number(v.total).toLocaleString()}명이 다녀갔어요`;
+  }catch(e){}
+}
+countVisit();
 enter.onclick=()=>go('booth');
 const back=document.getElementById('back'); back.onclick=()=>go('home');
 const t=document.getElementById('title');
