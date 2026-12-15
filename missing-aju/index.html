@@ -12,9 +12,18 @@
 :root{--bg:#d3d3d3;--ink:#5b4630;--yellow:#ffbf3c;--panel:#7a6d52;--cyan:#00cdd4;--dot:"Doto","DotGothic16",monospace}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);overflow:hidden}
+body{position:fixed;inset:0;overflow:hidden}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 1288 x 725 design stage, scaled to the window */
 #stage{position:absolute;left:50%;top:0;width:1288px;height:725px;transform-origin:top center}
+#stage #back{left:850px;top:588px}
+/* 모바일 세로 배치 */
+#stage.m{width:390px;height:860px}
+#stage.m header{height:60px}
+#stage.m header h1{left:14px;top:14px;font-size:28px;letter-spacing:1px}
+#stage.m .card{left:7px;top:84px}
+#stage.m #enter{left:250px;top:418px}
+#stage.m #back{left:290px;top:12px;width:88px;height:36px;font-size:18px;letter-spacing:1px;white-space:nowrap;padding:0}
 header{position:absolute;left:0;right:0;top:0;height:78px;border-bottom:1px solid var(--ink)}
 header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:var(--ink);letter-spacing:4px;cursor:pointer;background:none;border:0;padding:0}
 .card{position:absolute;left:456px;top:173px;width:376px;height:469px;background:#fff;z-index:3}
@@ -62,6 +71,8 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 .vdots{position:absolute;left:88px;width:3px;top:140px;height:23px;background:linear-gradient(#fff 0 3px,transparent 3px 9px,#fff 9px 12px,transparent 12px 19px,#fff 19px 22px,transparent 22px)}
 .cuts{position:absolute;left:19px;top:169px;display:flex;gap:6px}
 .cuts button{width:43px;height:14px;padding:0;border:0;background:#fff;color:#8c8270;font:300 9.5px/14px var(--dot);cursor:pointer;transition:background .15s,color .15s}
+.cuts button{position:relative}
+.cuts button::after{content:"";position:absolute;inset:-12px -3px}
 .cuts button:hover{background:#f3ead6}
 .cuts button[aria-pressed=true]{background:var(--yellow);color:#111}
 .cuts button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
@@ -84,7 +95,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 .dog{position:absolute;left:140px;top:97px;width:142px;height:auto}
 #boothExtra{pointer-events:none;z-index:1}
 #header{z-index:2}
-#buddy{position:absolute;left:158px;top:388px;width:282px;height:309px;will-change:transform}
+#buddy{position:absolute;left:0;top:0;transform-origin:0 0;width:282px;height:309px;will-change:transform}
 #buddy .dog{transform-origin:50% 100%}
 #buddy.walk .dog{animation:hop .36s ease-in-out infinite}
 @keyframes hop{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-6px) rotate(-3deg)}75%{transform:translateY(-6px) rotate(3deg)}}
@@ -129,7 +140,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
   </div>
 
   <button id="enter">ENTER</button>
-  <button id="back" style="display:none;left:850px;top:588px" aria-label="홈으로 돌아가기">&lt; HOME</button>
+  <button id="back" style="display:none" aria-label="홈으로 돌아가기">&lt; HOME</button>
 
   <div class="screen" id="boothExtra">
     <div id="paws"></div>
@@ -146,12 +157,21 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 <script>
 {
 const stage=document.getElementById('stage');
+// 화면 배치: 데스크톱(가로) / 모바일(세로)
+const DESK={w:1288,h:725,k:1,start:{x:158,y:388},zones:[{x0:0,x1:168,y0:90,y1:410},{x0:842,x1:1000,y0:90,y1:400}]};
+const MOB ={w:390,h:860,k:0.8,start:{x:12,y:600},zones:[{x0:0,x1:164,y0:576,y1:612}]};
+let L=null;
 function fit(){
-  const s=Math.min(innerWidth/1288,innerHeight/725);
+  const iw=document.documentElement.clientWidth||innerWidth, ih=document.documentElement.clientHeight||innerHeight;
+  const m=iw<520 || (iw<820 && ih>iw*1.15);
+  const next=m?MOB:DESK;
+  stage.classList.toggle('m',m); stage.style.width=next.w+'px'; stage.style.height=next.h+'px';
+  const s=Math.min(iw/next.w,ih/next.h);
   stage.style.transform=`translateX(-50%) scale(${s})`;
-  stage.style.top=Math.max(0,(innerHeight-725*s)/2)+'px';
+  stage.style.top=Math.max(0,(ih-next.h*s)/2)+'px';
+  if(L!==next){ L=next; pos={...L.start}; target=null; paws.innerHTML=''; place(); }
 }
-addEventListener('resize',fit); fit();
+addEventListener('resize',fit);
 
 // 생각 구름: 원을 겹쳐 그린 뒤 안쪽을 흰색으로 덮어 바깥 테두리만 남김
 const C=[[198,436,36],[230,412,25],[262,408,28],[292,420,24],[308,440,20],[212,456,23],[248,458,25],[282,452,23]];
@@ -166,7 +186,7 @@ const home=document.getElementById('home'),booth=document.getElementById('booth'
 function go(page){
   const b=page==='booth';
   home.classList.toggle('on',!b); booth.classList.toggle('on',b); extra.classList.toggle('on',b);
-  enter.style.display=b?'none':''; back.style.display=b?'':'none';
+  enter.style.display=b?'none':''; back.style.display=b?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
   b?(startBooth(),startWalk()):(stopCam(),stopWalk());
   if(location.hash!==(b?'#booth':'')) history.replaceState(null,'',b?'#booth':location.pathname);
 }
@@ -178,7 +198,7 @@ const cutBtns=[...document.querySelectorAll('.cuts button')], notice=document.ge
 const HP=['.XXX...XXX.','X...X.X...X','X....X....X','X.........X','.X.......X.','..X.....X..','...X...X...','....X.X....','.....X.....'];
 document.getElementById('hp').innerHTML=HP.flatMap((r,y)=>[...r].map((c,x)=>c==='X'?`<rect x="${x}" y="${y}" width="1" height="1"/>`:'')).join('');
 let stream=null, mode=0, shots=[], busy=false, camErr=false, camMsg='';
-const video=document.createElement('video'); video.autoplay=true; video.muted=true; video.playsInline=true;
+const video=document.createElement('video'); video.autoplay=true; video.muted=true; video.playsInline=true; video.setAttribute('playsinline',''); video.setAttribute('muted','');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const COL={top:9,h:345,gap:5};
 function stopCam(){ if(stream){stream.getTracks().forEach(t=>t.stop()); stream=null;} }
@@ -349,10 +369,10 @@ setInterval(say,4000);
 
 // ---- 아주가 돌아다니며 발자국 남기기 ----
 const buddy=document.getElementById('buddy'), paws=document.getElementById('paws');
-const FOOT={x:211,y:300};                 // buddy 안에서 발 위치
+const FOOT={x:211,y:300};  // (모바일에서는 L.k 배율 적용)                 // buddy 안에서 발 위치
 // 멈춰도 되는 곳: 카드(포토부스) 왼쪽 / 오른쪽 빈 공간. 지나갈 때만 카드 뒤로 통과
-const ZONES=[{x0:0,x1:168,y0:90,y1:410},{x0:842,x1:1000,y0:90,y1:400}];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function place(){ buddy.style.transform=`translate(${pos.x}px,${pos.y}px) scale(${L.k})`; }
 let pos={x:158,y:388}, target=null, waitUntil=0, dist=0, running=false, raf=0, side=1;
 function paw(x,y,ang){
   const e=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -364,12 +384,11 @@ function paw(x,y,ang){
   setTimeout(()=>e.remove(),16000);
   if(paws.children.length>120) paws.firstChild.remove();
 }
-function zoneOf(p){ return p.x<456?0:1; }
 function pick(){
-  const here=zoneOf(pos), z=ZONES[Math.random()<0.4?1-here:here];
+  const Z=L.zones, here=Z.length>1&&pos.x>=456?1:0, z=Z.length>1?Z[Math.random()<0.4?1-here:here]:Z[0];
   let t, n=0;
   do{ t={x:z.x0+Math.random()*(z.x1-z.x0), y:z.y0+Math.random()*(z.y1-z.y0)}; }
-  while(Math.hypot(t.x-pos.x,t.y-pos.y)<70 && ++n<20);
+  while(Math.hypot(t.x-pos.x,t.y-pos.y)<(L.k<1?40:70) && ++n<20);
   return t;
 }
 let lastT=0;
@@ -387,16 +406,16 @@ function tick(t){
       pos.x+=dx/d*sp; pos.y+=dy/d*sp; dist+=sp;
       if(dist>26){ dist=0; side=-side;
         const ang=Math.atan2(dy,dx)*180/Math.PI, nx=-dy/d, ny=dx/d;
-        paw(pos.x+FOOT.x+nx*8*side, pos.y+FOOT.y+ny*8*side, ang);
+        paw(pos.x+FOOT.x*L.k+nx*8*side, pos.y+FOOT.y*L.k+ny*8*side, ang);
       }
     }
-    buddy.style.transform=`translate(${pos.x-158}px,${pos.y-388}px)`;
+    place();
   }
   raf=requestAnimationFrame(tick);
 }
 function startWalk(){
   if(reduce){ // 움직임 줄이기 설정이면 발자국만 살짝 남겨둠
-    if(!paws.children.length) for(let i=0;i<10;i++) paw(80+i*24,700-i*22+(i%2)*10,-45);
+    if(!paws.children.length) for(let i=0;i<8;i++) paw(40+i*24,L.h-30-i*16+(i%2)*10,-45);
     return;
   }
   if(running) return; running=true; lastT=0; waitUntil=performance.now()+1500; raf=requestAnimationFrame(tick);
@@ -406,6 +425,7 @@ enter.onclick=()=>go('booth');
 const back=document.getElementById('back'); back.onclick=()=>go('home');
 const t=document.getElementById('title');
 t.onclick=()=>go('home'); t.onkeydown=e=>{if(e.key==='Enter')go('home')};
+fit();
 go(location.hash==='#booth'?'booth':'home');
 }
 </script>
