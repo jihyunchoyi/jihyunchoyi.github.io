@@ -13,6 +13,11 @@
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;background:var(--bg);overflow:hidden}
 body{position:fixed;inset:0;overflow:hidden}
+/* 강아지 발바닥 커서 */
+html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22%235b4630%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2215.6%22%20rx%3D%225.4%22%20ry%3D%224.6%22/%3E%3Cellipse%20cx%3D%225.6%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%229.8%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2214.2%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3C/g%3E%3C/svg%3E") 16 16,auto}
+button,[role=button],.cuts button,.fxs button,#heart,#enter,#back,#save,header h1{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22%23ff8fa8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2215.6%22%20rx%3D%225.4%22%20ry%3D%224.6%22/%3E%3Cellipse%20cx%3D%225.6%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%229.8%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2214.2%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3C/g%3E%3C/svg%3E") 16 16,pointer !important}
+.callpaw{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;pointer-events:none;animation:callpaw .9s ease-out forwards}
+@keyframes callpaw{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* 1288 x 725 design stage, scaled to the window */
 #stage{position:absolute;left:50%;top:0;width:1288px;height:725px;transform-origin:top center}
@@ -503,15 +508,35 @@ function pick(){
   while(Math.hypot(t.x-pos.x,t.y-pos.y)<(L.k<1?40:70) && ++n<20);
   return t;
 }
+// ---- 바닥을 클릭하면 아주가 따라와요 ----
+let followUntil=0, cur=null;
+const CALL=['나 불렀어?','가요~!','따라갈게!','기다려~','같이 가!'];
+function toStage(e){ const r=stage.getBoundingClientRect(), s=r.width/L.w; return {x:(e.clientX-r.left)/s, y:(e.clientY-r.top)/s}; }
+function clampPos(p){ const k=L.k; return {x:Math.max(-140*k,Math.min(L.w-282*k,p.x)), y:Math.max(60-0*k,Math.min(L.h-309*k,p.y))}; }
+function goal(){ return clampPos({x:cur.x-FOOT.x*L.k, y:cur.y-FOOT.y*L.k}); }
+function behindCard(){ if(L!==DESK) return false; const k=L.k, x0=pos.x+140*k, x1=pos.x+282*k; return x1>456 && x0<832 && pos.y<642; }
+document.addEventListener('pointerdown',e=>{
+  if(!running || !document.getElementById('boothExtra').classList.contains('on')) return;
+  if(e.target.closest('.card,button,[role=button],header,#notice')) return;   // 바닥만
+  cur=toStage(e); followUntil=performance.now()+7000; target=goal();
+  const m=document.createElement('img'); m.className='callpaw'; m.src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22%23ff8fa8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2215.6%22%20rx%3D%225.4%22%20ry%3D%224.6%22/%3E%3Cellipse%20cx%3D%225.6%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%229.8%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2214.2%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3C/g%3E%3C/svg%3E"; m.alt='';
+  m.style.left=cur.x+'px'; m.style.top=cur.y+'px'; paws.appendChild(m); setTimeout(()=>m.remove(),1000);
+  talk.classList.add('out'); setTimeout(()=>{ talk.textContent=CALL[Math.floor(Math.random()*CALL.length)]; talk.classList.remove('out'); },200);
+});
+document.addEventListener('pointermove',e=>{ if(performance.now()<followUntil && e.pointerType==='mouse') cur=toStage(e); });
 let lastT=0;
 function tick(t){
   if(!running) return;
   const dt=Math.min(50,t-(lastT||t)); lastT=t;
+  const following=t<followUntil;
+  if(following && cur) target=goal();
+  if(!following && cur){ cur=null; if(behindCard()) { target=pick(); } else { target=null; waitUntil=t+1500; } }
   if(!target){
     buddy.classList.remove('walk');
     if(t>waitUntil) target=pick();
   }else{
-    const dx=target.x-pos.x, dy=target.y-pos.y, d=Math.hypot(dx,dy), sp=0.075*dt;
+    const dx=target.x-pos.x, dy=target.y-pos.y, d=Math.hypot(dx,dy), sp=(following?0.2:0.075)*dt;
+    if(following && d<=sp){ pos={...target}; buddy.classList.remove('walk'); place(); raf=requestAnimationFrame(tick); return; }
     buddy.classList.add('walk');
     if(d<=sp){ pos={...target}; target=null; waitUntil=t+2500+Math.random()*3000; }
     else{
