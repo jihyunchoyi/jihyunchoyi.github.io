@@ -124,6 +124,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #draw:hover{filter:brightness(1.07)}
 #draw.has::after{content:"";position:absolute;right:-7px;top:-7px;width:12px;height:12px;border-radius:50%;background:var(--yellow);border:2px solid #fff}
 #heart.up{top:196px}
+.tile .inkOver{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3}
 #drawPad{position:absolute;inset:0;z-index:80;background:rgba(40,30,20,.78);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;touch-action:none}
 #drawPad.on{display:flex}
 #drawPad .dpTop{font:700 20px/1 "Gaegu",sans-serif;color:#fff;opacity:.9}
@@ -533,6 +534,7 @@ function render(){
       el.appendChild(w);
     });
     const f=new Image(); f.className='frame'; f.src=FR[t].src; f.alt=''; el.appendChild(f);
+    if(typeof drawState!=='undefined' && drawState.tileInk && drawState.key===drawKey() && drawState.tileInk[ti]){ const ik=new Image(); ik.className='inkOver'; ik.src=drawState.tileInk[ti]; ik.alt=''; el.appendChild(ik); }
     slotsEl.appendChild(el); y+=z.h+gap;
   });
   video.play().catch(()=>{});
@@ -682,18 +684,19 @@ async function compose(){
   const frames=await Promise.all(tiles.map(t=>loadImg(FR[t].src)));
   const photos=await Promise.all(shots.map(loadImg));
   const L=S.lay[mode], jit=()=>Math.random()*4-2;
-  let idx=0;
+  let idx=0; const place=[];
   tiles.forEach((t,ti)=>{
     let tc=drawTile(t,frames[ti],photos,idx,Math.round(PW*L.w)); idx+=FR[t].wins.length;
     const k=Math.min(1,(PH*0.9)/tc.height);   // 판보다 크면 줄이기
     const [fx,fy,rot]=L.s[ti];
     x.save(); x.beginPath(); x.rect(PX,PY,PW,PH); x.clip();
-    x.translate(PX+PW*fx,PY+PH*fy); x.rotate((rot+jit())*Math.PI/180); x.scale(k,k);
+    x.translate(PX+PW*fx,PY+PH*fy); const ang=(rot+jit())*Math.PI/180; x.rotate(ang); x.scale(k,k);
+    place.push({cx:PX+PW*fx,cy:PY+PH*fy,ang,k,tw:tc.width,th:tc.height,bd:Math.round(Math.round(PW*L.w)*0.035),W:Math.round(PW*L.w),h:Math.round(PW*L.w)/FR[t].ar});
     x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=20; x.shadowOffsetX=5; x.shadowOffsetY=10;
     x.drawImage(tc,-tc.width/2,-tc.height/2);
     x.restore();
   });
-  return {c,ds};
+  return {c,ds,place};
 }
 
 // ---- 찍은 사진에 그림 그리기 (연필 질감) ----
@@ -768,7 +771,7 @@ drawBtn.onclick=async()=>{
   if(busy) return; busy=true;
   try{
     const key=drawKey();
-    if(drawState.key!==key||!drawState.base){ const {c,ds}=await compose(); drawState.base=c; drawState.ds=ds; drawState.key=key; drawState.strokes=[]; }
+    if(drawState.key!==key||!drawState.base){ const {c,ds,place}=await compose(); drawState.base=c; drawState.ds=ds; drawState.place=place; drawState.tileInk=null; drawState.key=key; drawState.strokes=[]; }
     const c=drawState.base;
     [dpBase,dpInk,dpLive].forEach(v=>{ v.width=c.width; v.height=c.height; });
     dpBase.getContext('2d').drawImage(c,0,0);
@@ -776,7 +779,17 @@ drawBtn.onclick=async()=>{
     pad.classList.add('on'); pad.querySelector('.dpDone').focus({preventScroll:true});
   }finally{ busy=false; }
 };
-function closePad(){ pad.classList.remove('on'); render(); }
+// 그린 그림을 사진판 좌표에서 각 프레임 좌표로 되돌려서 부스 화면의 프레임 위에도 보여줌
+function buildTileInk(){
+  const has=drawState.strokes.length&&drawState.strokes.some(s=>!s.clear);
+  drawState.tileInk=has?(drawState.place||[]).map(p=>{
+    const c=document.createElement('canvas'); c.width=Math.round(p.W); c.height=Math.round(p.h);
+    const x=c.getContext('2d');
+    x.translate(-p.bd,-p.bd); x.translate(p.tw/2,p.th/2); x.scale(1/p.k,1/p.k); x.rotate(-p.ang); x.translate(-p.cx,-p.cy);
+    x.drawImage(dpInk,0,0); return c.toDataURL('image/png');
+  }):null;
+}
+function closePad(){ pad.classList.remove('on'); buildTileInk(); render(); }
 pad.querySelector('.dpDone').onclick=closePad;
 undoBtn.onclick=()=>{ drawState.strokes.pop(); redrawInk(); };
 clrBtn.onclick=()=>{ if(!drawState.strokes.length) return; drawState.strokes.push({clear:true}); redrawInk(); };
