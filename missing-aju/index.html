@@ -72,7 +72,12 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #heart.busy{animation:beat .5s infinite}
 @keyframes beat{50%{transform:scale(1.15)}}
 #heart:focus-visible{outline:2px solid var(--yellow);outline-offset:4px}
-#notice{word-break:keep-all;position:absolute;left:12px;top:282px;width:155px;padding:8px;background:#fff;color:var(--ink);font:700 15px/1.25 "Gaegu",sans-serif;text-align:center;display:none}
+#save{position:absolute;left:22px;top:292px;width:135px;height:38px;background:var(--cyan);border:3px solid #fff;color:#fff;font:400 22px/1 var(--dot);letter-spacing:2px;cursor:pointer;display:none;z-index:2}
+#save.on{display:block;animation:pop .35s ease-out}
+#save:hover{filter:brightness(1.07)}
+#save:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+@keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
+#notice{z-index:3;word-break:keep-all;position:absolute;left:12px;top:282px;width:155px;padding:8px;background:#fff;color:var(--ink);font:700 15px/1.25 "Gaegu",sans-serif;text-align:center;display:none}
 #notice.on{display:block}
 #notice button{margin:6px 3px 0;border:0;padding:3px 10px;font:300 13px/1 var(--dot);cursor:pointer;background:var(--yellow);color:#111}
 #notice button.no{background:#e6e0d4}
@@ -117,6 +122,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
           <button data-n="4" aria-pressed="false">4cut.</button>
         </div>
         <button id="heart" aria-label="사진 찍기"><svg viewBox="0 0 11 9" shape-rendering="crispEdges"><path class="in" d="M1 1h3v1h1v1h1V2h1V1h3v3H9v1H8v1H7v1H6v1H5V7H4V6H3V5H2V4H1z"/><g id="hp" fill="#fff"></g></svg></button>
+        <button id="save">SAVE</button>
         <div id="notice" role="alertdialog"><div id="noticeText"></div><button class="ok">OK</button><button class="no">NO</button></div>
       </div>
     </div>
@@ -202,6 +208,7 @@ function pickTiles(n){ tiles = n===1?[LAND[Math.floor(Math.random()*4)]] : n===2
 function winsOf(){ const w=[]; tiles.forEach((t,ti)=>FR[t].wins.forEach(r=>w.push({ti,r}))); return w; }
 function render(){
   slotsEl.innerHTML='';
+  if(typeof saveBtn!=='undefined') saveBtn.classList.toggle('on', !!mode && shots.length>=total());
   cutBtns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===mode)));
   if(!mode){ // 고르기 전: 빈 칸 3개
     const h=(COL.h-COL.gap*2)/3;
@@ -280,6 +287,53 @@ heart.onclick=async()=>{
   const w2=slotsEl.querySelector(`.win[data-i="${shots.length-1}"]`);
   const f=document.createElement('div'); f.className='over flash go'; f.style.cssText=w2.style.cssText; f.style.background='#fff'; w2.parentNode.appendChild(f);
   setTimeout(()=>f.classList.remove('go'),40); setTimeout(()=>f.remove(),500);
+};
+
+
+// ---- 완성본 저장 ----
+const saveBtn=document.getElementById('save');
+function loadImg(src){ return new Promise((ok,no)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=no; i.src=src; }); }
+function cover(ctx,img,x,y,w,h){
+  const r=Math.max(w/img.width,h/img.height), sw=w/r, sh=h/r;
+  ctx.drawImage(img,(img.width-sw)/2,(img.height-sh)/2,sw,sh,x,y,w,h);
+}
+async function compose(){
+  const W=900, pad=36, gap=26, foot=96;
+  const frames=await Promise.all(tiles.map(t=>loadImg(FR[t].src)));
+  const photos=await Promise.all(shots.map(loadImg));
+  const hs=tiles.map(t=>W/FR[t].ar);
+  const c=document.createElement('canvas');
+  c.width=W+pad*2; c.height=pad+hs.reduce((a,b)=>a+b,0)+gap*(tiles.length-1)+foot;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  let y=pad, wi=0;
+  tiles.forEach((t,ti)=>{
+    const h=hs[ti];
+    FR[t].wins.forEach(r=>{ const p=photos[wi++]; if(p) cover(x,p,pad+r[0]*W,y+r[1]*h,r[2]*W,r[3]*h); });
+    x.drawImage(frames[ti],pad,y,W,h); y+=h+gap;
+  });
+  try{ await document.fonts.load('300 40px Doto'); }catch(e){}
+  const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  const fy=c.height-foot/2+4; x.fillStyle='#5b4630'; x.textBaseline='middle';
+  x.font='300 40px Doto, monospace'; x.textAlign='left'; x.fillText('Missing Aju...',pad,fy);
+  x.font='300 26px Doto, monospace'; x.textAlign='right'; x.fillText(ds,c.width-pad,fy);
+  return {c,ds};
+}
+saveBtn.onclick=async()=>{
+  if(busy) return; busy=true; saveBtn.textContent='...';
+  try{
+    const {c,ds}=await compose();
+    const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+    const name=`missing-aju-${mode}cut-${ds.replace(/\./g,'')}-${Date.now()%100000}.png`;
+    const file=new File([blob],name,{type:'image/png'});
+    const mobile=matchMedia('(pointer:coarse)').matches;
+    if(mobile && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:'Missing Aju'}); }catch(e){}
+    }else{
+      const url=URL.createObjectURL(blob), a=document.createElement('a');
+      a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),4000);
+    }
+  }finally{ busy=false; saveBtn.textContent='SAVE'; }
 };
 
 // ---- 아주의 말풍선: 일정 시간마다 문구가 바뀜 ----
