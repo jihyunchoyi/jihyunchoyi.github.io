@@ -1237,7 +1237,8 @@ const back=document.getElementById('back'); back.onclick=()=>go('home');
 const t=document.getElementById('title');
 t.onclick=()=>go('home'); t.onkeydown=e=>{if(e.key==='Enter')go('home')};
 fit();
-go(location.hash==='#booth'?'booth':location.hash==='#memo'?'memo':'home');
+go('home');
+addEventListener('pageshow',e=>{ if(e.persisted) go('home'); });
 }
 </script>
 <script>
