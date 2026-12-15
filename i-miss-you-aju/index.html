@@ -385,6 +385,10 @@ header{display:none}
 #stage.m.doorOpen #mSky .bird[data-s=fall]{left:204px!important;top:146px!important}
 #stage.m.doorOpen #mSky .bird[data-s=winter]{left:294px!important;top:152px!important}
 #stage.m.doorOpen #mSky .mHint,#stage.m.doorOpen #visitCount{opacity:0;transition:opacity .4s}
+#stage.m:not(.home) #memoGo{top:546px;height:46px;font-size:19px;padding:0 18px}
+#stage.m:not(.home) #memoGo small{font-size:15px;margin-top:2px}
+#stage.m:not(.home) #memoWrite{top:598px;height:42px;font-size:19px}
+#stage.m:not(.home) #floorHint{display:none}
 </style>
 </head>
 <body>
@@ -506,7 +510,7 @@ const stage=document.getElementById('stage');
 const memoPage=document.getElementById('memoPage');
 // 화면 배치: 데스크톱(가로) / 모바일(세로)
 const DESK={w:1288,h:725,k:1,start:{x:158,y:388},zones:[{x0:0,x1:168,y0:90,y1:410},{x0:842,x1:1000,y0:90,y1:400}]};
-const MOB ={w:390,h:860,k:0.8,start:{x:12,y:600},zones:[{x0:0,x1:164,y0:576,y1:612}]};
+const MOB ={w:390,h:860,k:0.7,start:{x:12,y:632},zones:[{x0:0,x1:190,y0:626,y1:640}]};
 let L=null;
 function fit(){
   const iw=document.documentElement.clientWidth||innerWidth, ih=document.documentElement.clientHeight||innerHeight;
@@ -541,7 +545,7 @@ function go(page){
   enter.style.display=(b||mm)?'none':''; back.style.display=(b||mm)?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
   b?(startBooth(),startWalk(),showHint(),loadNotes()):(stopCam(),stopWalk(),loadNotes());
   notesEl.classList.toggle('off',!b); countEl.style.display=(b||mm)?'none':''; visitEl.style.display=(b||mm)?'none':'';
-  document.getElementById('memoGo').style.visibility=document.getElementById('memoWrite').style.visibility=(b||mm)?'hidden':'';
+  document.getElementById('memoGo').style.visibility=document.getElementById('memoWrite').style.visibility=b?'':'hidden';
   showHome(!b&&!mm); fit();
   const hh=b?'#booth':mm?'#memo':''; if(location.hash!==hh) history.replaceState(null,'',hh||location.pathname);
   if(mm){ memoPage.scrollTop=0; renderMemoPage(); }
