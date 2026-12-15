@@ -644,13 +644,20 @@ async function fetchNotes(){
   }
   try{ return JSON.parse(localStorage.getItem('aju-notes')||'[]'); }catch(e){ return []; }
 }
-async function addNote(name,message){
+const isUUID=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(v||''));
+function newId(){ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID();
+  const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=b[6]&15|64; b[8]=b[8]&63|128;
+  const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''); return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`; }
+// 메모마다 고유 번호를 붙여 보내서, 같은 메모가 두 번 전송돼도 한 번만 저장되게 함
+async function addNote(name,message,id){
+  id=isUUID(id)?id:newId();
   if(online()){
-    const r=await fetch(`${SUPA.url}/rest/v1/aju_notes`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name,message})});
+    const r=await fetch(`${SUPA.url}/rest/v1/aju_notes`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({id,name,message})});
+    if(r.status===409) return;              // 이미 저장된 메모
     if(!r.ok) throw new Error('save '+r.status); return;
   }
   let a=[]; try{ a=JSON.parse(localStorage.getItem('aju-notes')||'[]'); }catch(e){}
-  a.unshift({id:String(Date.now()),name,message,created_at:new Date().toISOString()});
+  a.unshift({id,name,message,created_at:new Date().toISOString()});
   try{ localStorage.setItem('aju-notes',JSON.stringify(a.slice(0,300))); }catch(e){}
 }
 // 메모가 붙을 자리 (카드 양옆 / 모바일은 카드 아래)
@@ -692,16 +699,20 @@ function renderMemoPage(){
   allNotes.forEach((n,i)=>{ const e=noteEl(n,[0,0]); e.style.left=''; e.style.top=''; e.style.animationDelay=Math.min(i,12)*0.04+'s'; list.appendChild(e); });
 }
 // 연결 전에 이 기기에만 저장됐던 메모를 한 번만 공용 메모판으로 옮기기
-async function migrateLocal(){
+let migrating=null;
+function migrateLocal(){ if(!migrating) migrating=doMigrate(); return migrating; }
+async function doMigrate(){
   if(!online()) return;
   let local=[]; try{ if(localStorage.getItem('aju-notes-moved')) return; local=JSON.parse(localStorage.getItem('aju-notes')||'[]'); }catch(e){ return; }
   for(const n of local.slice().reverse()){
     const msg=String(n.message||'').trim().slice(0,200); if(!msg) continue;
-    try{ await addNote(String(n.name||'').slice(0,20),msg); }catch(e){ return; }   // 실패하면 다음 방문 때 다시
+    try{ await addNote(String(n.name||'').slice(0,20),msg,n.id); }catch(e){ migrating=null; return; }   // 실패하면 다음 방문 때 다시
   }
   try{ localStorage.setItem('aju-notes-moved','1'); localStorage.removeItem('aju-notes'); }catch(e){}
 }
-async function loadNotes(){ try{ await migrateLocal(); allNotes=await fetchNotes(); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
+function dedupe(list){ const seen=new Map(); return list.filter(n=>{ const k=(n.name||'')+'\u0000'+n.message, t=Date.parse(n.created_at)||0, p=seen.get(k);
+  if(p!==undefined && Math.abs(p-t)<10*60*1000) return false; seen.set(k,t); return true; }); }
+async function loadNotes(){ try{ await migrateLocal(); allNotes=dedupe(await fetchNotes()); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
 // 편지 쓰기 창
 const wform=writeEl.querySelector('form'), wmsg=document.getElementById('wmsg'), wname=document.getElementById('wname'), werr=document.getElementById('werr'), wbody=writeEl.querySelector('.body');
 function openWrite(){ werr.textContent=''; writeEl.classList.add('on'); wbody.style.display=''; const d=writeEl.querySelector('.done'); if(d) d.remove(); setTimeout(()=>wmsg.focus(),50); }
@@ -714,15 +725,19 @@ writeEl.querySelector('.close').onclick=closeWrite;
 writeEl.addEventListener('pointerdown',e=>{ if(e.target===writeEl) closeWrite(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&writeEl.classList.contains('on')) closeWrite(); });
 wmsg.oninput=()=>{ document.getElementById('wcnt').textContent=`${wmsg.value.length} / 200`; };
+let draftId=null;
+wmsg.addEventListener('input',()=>{ draftId=null; });
 wform.onsubmit=async e=>{
   e.preventDefault();
   const msg=wmsg.value.trim(), name=wname.value.trim().slice(0,20);
   if(!msg){ werr.textContent='하고 싶은 말을 적어주세요.'; return; }
   let last=0; try{ last=+localStorage.getItem('aju-note-last')||0; }catch(e){}
   if(Date.now()-last<20000){ werr.textContent='조금 있다가 다시 보내주세요.'; return; }
-  const btn=wform.querySelector('.send'); btn.disabled=true; btn.textContent='...';
+  const btn=wform.querySelector('.send'); if(btn.disabled) return; btn.disabled=true; btn.textContent='...';
   try{
-    await addNote(name,msg.slice(0,200));
+    if(!draftId) draftId=newId();
+    await addNote(name,msg.slice(0,200),draftId);
+    draftId=null;
     try{ localStorage.setItem('aju-note-last',String(Date.now())); }catch(e){}
     wmsg.value=''; wmsg.oninput();
     wbody.style.display='none'; const d=document.createElement('div'); d.className='done'; d.textContent='아주에게 잘 전했어요 ♡'; wform.appendChild(d);
