@@ -125,13 +125,8 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #notes.off{opacity:0;visibility:hidden}
 #notes .note{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #notes .note.drag{animation:none;transform:rotate(calc(var(--r) * .4)) scale(1.06)!important;box-shadow:6px 16px 26px rgba(0,0,0,.28);transition:none}
-#notes .note .msg{display:block;-webkit-line-clamp:unset;max-height:88px;min-height:60px;overflow:hidden;line-height:1.2}
-#notes .note.clip .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;max-height:none;line-height:1.32}
-#notes .note.clip{transition:box-shadow .2s}
-#notes .note.clip:hover:not(.drag){animation:none;transform:rotate(0deg) scale(1.12)!important;z-index:20;box-shadow:3px 10px 22px rgba(0,0,0,.25)}
-#notes .note.clip:hover:not(.drag) .msg{display:block;-webkit-line-clamp:unset;max-height:none}
-#notes .note.clip .from::before{content:"↗ 마우스를 올리면 전체 보기";display:block;font-size:11px;opacity:.6;margin-bottom:1px}
-#notes .note.clip:hover:not(.drag) .from::before{display:none}
+#notes .note{min-height:0;padding:12px 14px 9px}
+#notes .note .msg{display:block;-webkit-line-clamp:unset;min-height:0;max-height:none;overflow:visible;font-size:16px;line-height:1.3;margin-bottom:6px}
 .note{position:absolute;width:172px;min-height:118px;padding:12px 14px 10px;font:700 16px/1.25 "Gaegu",sans-serif;color:#3b2a1a;box-shadow:2px 6px 12px rgba(0,0,0,.18);word-break:keep-all;overflow-wrap:anywhere;animation:stick .5s ease-out both}
 .note::before{content:"";position:absolute;left:50%;top:-8px;width:54px;height:18px;margin-left:-27px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:rotate(-3deg)}
 .note .to{font-size:13px;opacity:.65;margin-bottom:3px}
@@ -726,10 +721,16 @@ function noteEl(n,slot){
   d.append(to,m,f); return d;
 }
 // 긴 메모는 글자 크기를 줄여 한 장에 다 들어가게, 그래도 넘치면 마우스를 올려 전체 보기
+// 글씨 크기는 모두 같게, 메모지 크기는 글 양에 맞춰서
 function fitNote(e){
-  const m=e.querySelector('.msg'); if(!m) return; e.classList.remove('clip');
-  for(let fs=16; fs>=11; fs--){ m.style.fontSize=fs+'px'; if(m.scrollHeight<=m.clientHeight+1) return; }
-  e.classList.add('clip');
+  const m=e.querySelector('.msg'); if(!m) return;
+  const len=[...m.textContent].length;
+  e.style.width=Math.round(Math.min(250,Math.max(118,96+len*4.2)))+'px';
+  if(e.dataset.sx===undefined) return;   // 드래그로 옮긴 메모는 그 자리 그대로
+  const w=e.offsetWidth, sx=+e.dataset.sx; let x=sx;
+  if(sx<640) x=Math.min(sx,448-w); else x=Math.max(sx,842);
+  x=Math.max(6,Math.min(1282-w,x)); e.style.left=x+'px';
+  const h=e.offsetHeight; e.style.top=Math.max(92,Math.min(718-h,parseFloat(e.style.top)))+'px';
 }
 function fitAllNotes(){ notesEl.querySelectorAll('.note').forEach(fitNote); }
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitAllNotes());
@@ -749,7 +750,7 @@ function renderNotes(){
   // 넘치는(오래된) 메모가 아래에, 최근 메모가 위에 오도록
   list.slice(slots.length).concat(list.slice(0,slots.length)).forEach(([n,slot],i)=>{
     const e=noteEl(n,slot), sp=notePos[n.id];
-    if(sp){ e.style.left=sp[0]+'px'; e.style.top=sp[1]+'px'; }
+    if(sp){ e.style.left=sp[0]+'px'; e.style.top=sp[1]+'px'; } else e.dataset.sx=parseFloat(e.style.left);
     e.style.animationDelay=Math.min(i,20)*0.05+'s'; e.dataset.id=n.id||''; notesEl.appendChild(e); fitNote(e);
   });
   countEl.textContent=allNotes.length?`아주에게 온 메모 ${allNotes.length}장`:'';
@@ -772,6 +773,7 @@ notesEl.addEventListener('pointermove',ev=>{
 });
 function endDrag(){
   if(!dragging) return; const d=dragging; dragging=null; d.e.classList.remove('drag');
+  if(d.moved) delete d.e.dataset.sx;
   if(d.moved&&d.e.dataset.id){ notePos[d.e.dataset.id]=[d.e.offsetLeft,d.e.offsetTop]; try{ localStorage.setItem('aju-note-pos',JSON.stringify(notePos)); }catch(e){} }
   if(pendingRender){ pendingRender=false; renderNotes(); }
 }
