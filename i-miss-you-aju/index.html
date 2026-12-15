@@ -638,7 +638,8 @@ function stopWalk(){ running=false; cancelAnimationFrame(raf); buddy.classList.r
 const SUPA={url:'https://hdqwduxjhzdiadkmclxu.supabase.co', key:'sb_publishable_pLbTY1KDoADHUb0LBflEkg_3xWIEsXb'};   // 공개용 키 (읽기·쓰기만 허용)
 const notesEl=document.getElementById('notes'), countEl=document.getElementById('noteCount');
 const letterBtn=document.getElementById('letter'), writeEl=document.getElementById('write');
-const NOTE_COLORS=['#fff3a8','#ffd6e0','#d4f2e2','#d9e8ff','#ffe2c2'];
+// 알록달록 포스트잇 색
+const NOTE_COLORS=['#fff176','#ffb3c7','#a8e6cf','#9fd3ff','#ffcc80','#d7b8ff','#c5f27a','#ff9e9e','#80e0e0','#ffd6f5','#ffe066','#b5c8ff'];
 const online=()=>!!(SUPA.url&&SUPA.key);
 async function fetchNotes(){
   if(online()){
