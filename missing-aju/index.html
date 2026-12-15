@@ -334,50 +334,61 @@ function drawTile(t,frame,photos,startIdx,W){
   x.drawImage(frame,bd,bd,W,h);
   return c;
 }
+// 저장 크기: 웹(가로 배치) 1920x1080 / 앱(세로 배치) 1080x1920
+const SAVE_SPEC={
+  web:{W:1920,H:1080,head:118,title:60,date:30,card:[90,150,1740,894],pad:22,ban:112,banTxt:86,holes:34,
+       lay:{4:{w:.26,s:[[.16,.31,-6],[.385,.68,5],[.615,.32,-4],[.84,.68,6]]},2:{w:.4,s:[[.5,.5,-3]]},1:{w:.5,s:[[.5,.5,-3]]}}},
+  app:{W:1080,H:1920,head:150,title:64,date:30,card:[44,196,992,1680],pad:22,ban:150,banTxt:104,holes:40,
+       lay:{4:{w:.52,s:[[.31,.15,-6],[.69,.38,5],[.31,.61,4],[.69,.84,-5]]},2:{w:.68,s:[[.5,.5,-3]]},1:{w:.88,s:[[.5,.47,-3]]}}}
+};
 async function compose(){
-  const CW=1200, pad=40, banH=170, holeY=pad+banH+24, PX=pad, PY=holeY+22, PW=CW-pad*2, PH=1180, foot=120;
-  const c=document.createElement('canvas'); c.width=CW; c.height=PY+PH+foot;
+  const S=SAVE_SPEC[stage.classList.contains('m')?'app':'web'];
+  const c=document.createElement('canvas'); c.width=S.W; c.height=S.H;
   const x=c.getContext('2d');
   try{ await document.fonts.load('300 100px Doto'); }catch(e){}
+  const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+  // 사이트 배경 + 상단 제목
+  x.fillStyle='#d3d3d3'; x.fillRect(0,0,S.W,S.H);
+  x.fillStyle='#5b4630'; x.textBaseline='middle';
+  x.font=`300 ${S.title}px Doto, monospace`; x.textAlign='left'; x.fillText('Missing Aju...',S.card[0],S.head/2+4);
+  x.font=`300 ${S.date}px Doto, monospace`; x.textAlign='right'; x.fillText(ds,S.card[0]+S.card[2],S.head/2+6);
+  x.fillRect(0,S.head,S.W,2);
   // 흰 카드
-  x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+  const [cx,cy,cw,ch]=S.card, p=S.pad;
+  x.save(); x.shadowColor='rgba(0,0,0,.18)'; x.shadowBlur=24; x.shadowOffsetY=8; x.fillStyle='#fff'; x.fillRect(cx,cy,cw,ch); x.restore();
   // 빛나는 간판
-  x.save(); x.shadowColor='rgba(255,196,70,.55)'; x.shadowBlur=60;
-  const g=x.createRadialGradient(CW/2,pad+banH/2,10,CW/2,pad+banH/2,PW*0.55);
+  const bx=cx+p, by=cy+p, bw=cw-p*2, bh=S.ban;
+  x.save(); x.shadowColor='rgba(255,196,70,.55)'; x.shadowBlur=50;
+  const g=x.createRadialGradient(bx+bw/2,by+bh/2,10,bx+bw/2,by+bh/2,bw*0.55);
   g.addColorStop(0,'#fff6d6'); g.addColorStop(.5,'#ffe6a0'); g.addColorStop(.85,'#ffd068'); g.addColorStop(1,'#ffc44a');
-  x.fillStyle=g; x.fillRect(pad,pad,PW,banH); x.restore();
-  x.fillStyle='#2a1c0c'; x.font='300 112px Doto, monospace'; x.textAlign='center'; x.textBaseline='middle';
-  x.shadowColor='rgba(255,236,170,.7)'; x.shadowBlur=14; x.fillText('Photo booth',CW/2,pad+banH/2+6); x.shadowBlur=0;
+  x.fillStyle=g; x.fillRect(bx,by,bw,bh); x.restore();
+  x.fillStyle='#2a1c0c'; x.font=`300 ${S.banTxt}px Doto, monospace`; x.textAlign='center'; x.textBaseline='middle';
+  x.shadowColor='rgba(255,236,170,.7)'; x.shadowBlur=12; x.fillText('Photo booth',bx+bw/2,by+bh/2+5); x.shadowBlur=0;
   // 구멍 3개
-  x.fillStyle='#d3d3d3'; [0.205,0.5,0.795].forEach(f=>{ x.beginPath(); x.arc(pad+PW*f,holeY,15,0,7); x.fill(); });
+  const hy=by+bh+S.holes/2; x.fillStyle='#d3d3d3';
+  [0.205,0.5,0.795].forEach(f=>{ x.beginPath(); x.arc(bx+bw*f,hy,S.holes*0.32,0,7); x.fill(); });
   // 나무판
+  const PX=bx, PY=by+bh+S.holes, PW=bw, PH=cy+ch-p-PY;
   const bg=getComputedStyle(document.querySelector('.panel')).backgroundImage.match(/url\("?(data:image\/jpeg[^")]+)"?\)/);
   if(bg){ const wood=await loadImg(bg[1]); cover(x,wood,PX,PY,PW,PH); } else { x.fillStyle='#7a6d52'; x.fillRect(PX,PY,PW,PH); }
-  const lg=x.createRadialGradient(CW/2,PY,0,CW/2,PY,PW*0.6); lg.addColorStop(0,'rgba(255,214,130,.22)'); lg.addColorStop(1,'rgba(255,214,130,0)');
+  const lg=x.createRadialGradient(PX+PW/2,PY,0,PX+PW/2,PY,Math.max(PW,PH)*0.55); lg.addColorStop(0,'rgba(255,214,130,.22)'); lg.addColorStop(1,'rgba(255,214,130,0)');
   x.fillStyle=lg; x.fillRect(PX,PY,PW,PH);
-  const sh=x.createLinearGradient(0,PY,0,PY+30); sh.addColorStop(0,'rgba(0,0,0,.2)'); sh.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=sh; x.fillRect(PX,PY,PW,30);
-  // 사진 붙이기 (홈 화면 콜라주처럼 기울여서)
+  const sh=x.createLinearGradient(0,PY,0,PY+28); sh.addColorStop(0,'rgba(0,0,0,.2)'); sh.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=sh; x.fillRect(PX,PY,PW,28);
+  // 사진 붙이기
   const frames=await Promise.all(tiles.map(t=>loadImg(FR[t].src)));
   const photos=await Promise.all(shots.map(loadImg));
-  const n=tiles.length, jit=()=>Math.random()*4-2;
-  const L = mode===4 ? {w:0.47,spots:[[.28,.26,-6],[.73,.29,5],[.29,.73,4],[.72,.75,-5]]}
-          : mode===2 ? {w:0.56,spots:[[.5,.5,-3]]}
-          :         {w:0.82,spots:[[.5,.5,-3]]};
+  const L=S.lay[mode], jit=()=>Math.random()*4-2;
   let idx=0;
   tiles.forEach((t,ti)=>{
-    const tc=drawTile(t,frames[ti],photos,idx,Math.round(PW*L.w)); idx+=FR[t].wins.length;
-    const [fx,fy,rot]=L.spots[ti];
+    let tc=drawTile(t,frames[ti],photos,idx,Math.round(PW*L.w)); idx+=FR[t].wins.length;
+    const k=Math.min(1,(PH*0.9)/tc.height);   // 판보다 크면 줄이기
+    const [fx,fy,rot]=L.s[ti];
     x.save(); x.beginPath(); x.rect(PX,PY,PW,PH); x.clip();
-    x.translate(PX+PW*fx,PY+PH*fy); x.rotate((rot+jit())*Math.PI/180);
-    x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=22; x.shadowOffsetX=6; x.shadowOffsetY=12;
+    x.translate(PX+PW*fx,PY+PH*fy); x.rotate((rot+jit())*Math.PI/180); x.scale(k,k);
+    x.shadowColor='rgba(0,0,0,.45)'; x.shadowBlur=20; x.shadowOffsetX=5; x.shadowOffsetY=10;
     x.drawImage(tc,-tc.width/2,-tc.height/2);
     x.restore();
   });
-  // 아래 문구
-  const d=new Date(), ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-  const fy=PY+PH+foot/2; x.fillStyle='#5b4630'; x.textBaseline='middle';
-  x.font='300 48px Doto, monospace'; x.textAlign='left'; x.fillText('Missing Aju...',pad,fy);
-  x.font='300 30px Doto, monospace'; x.textAlign='right'; x.fillText(ds,CW-pad,fy);
   return {c,ds};
 }
 saveBtn.onclick=async()=>{
