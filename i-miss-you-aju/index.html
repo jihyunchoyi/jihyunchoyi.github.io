@@ -672,11 +672,14 @@ function noteSlots(){
   return out;
 }
 let allNotes=[], shown=[], cycleT=0;
+// 들어온 순서대로 색을 돌려 칠함 (먼저 온 메모의 색은 그대로 유지)
+const colorIdx=new Map();
+function assignColors(){ colorIdx.clear(); [...allNotes].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at)).forEach((n,i)=>colorIdx.set(n.id,i)); }
 function hash(str){ let h=0; for(const c of String(str)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
 function noteEl(n,slot){
   const d=document.createElement('div'); d.className='note';
-  const h=hash(n.id||n.created_at), r=(h%11)-5;
-  d.style.cssText=`left:${slot[0]+(h%9)-4}px;top:${slot[1]+(h%7)-3}px;background:${NOTE_COLORS[h%NOTE_COLORS.length]};--r:${r}deg;transform:rotate(${r}deg)`;
+  const h=hash(n.id||n.created_at), r=(h%11)-5, ci=colorIdx.has(n.id)?colorIdx.get(n.id):h;
+  d.style.cssText=`left:${slot[0]+(h%9)-4}px;top:${slot[1]+(h%7)-3}px;background:${NOTE_COLORS[ci%NOTE_COLORS.length]};--r:${r}deg;transform:rotate(${r}deg)`;
   const to=document.createElement('div'); to.className='to'; to.textContent='to. 아주';
   const m=document.createElement('div'); m.className='msg'; m.textContent=n.message;
   const f=document.createElement('div'); f.className='from'; f.textContent='- '+(n.name&&n.name.trim()?n.name.trim():'익명');
@@ -716,7 +719,7 @@ async function doMigrate(){
 }
 function dedupe(list){ const seen=new Map(); return list.filter(n=>{ const k=(n.name||'')+'\u0000'+n.message, t=Date.parse(n.created_at)||0, p=seen.get(k);
   if(p!==undefined && Math.abs(p-t)<10*60*1000) return false; seen.set(k,t); return true; }); }
-async function loadNotes(){ try{ await migrateLocal(); allNotes=dedupe(await fetchNotes()); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
+async function loadNotes(){ try{ await migrateLocal(); allNotes=dedupe(await fetchNotes()); assignColors(); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
 // 편지 쓰기 창
 const wform=writeEl.querySelector('form'), wmsg=document.getElementById('wmsg'), wname=document.getElementById('wname'), werr=document.getElementById('werr'), wbody=writeEl.querySelector('.body');
 function openWrite(){ werr.textContent=''; writeEl.classList.add('on'); wbody.style.display=''; const d=writeEl.querySelector('.done'); if(d) d.remove(); setTimeout(()=>wmsg.focus(),50); }
