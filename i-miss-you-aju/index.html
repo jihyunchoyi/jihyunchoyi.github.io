@@ -123,6 +123,13 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 /* 홈 화면 배경의 메모들 */
 #notes{position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity .4s}
 #notes.off{opacity:0;visibility:hidden}
+#notes .note .msg{display:block;-webkit-line-clamp:unset;max-height:88px;min-height:60px;overflow:hidden;line-height:1.2}
+#notes .note.clip .msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:6;max-height:none;line-height:1.32}
+#notes .note.clip{pointer-events:auto;cursor:inherit;transition:box-shadow .2s}
+#notes .note.clip:hover{animation:none;transform:rotate(0deg) scale(1.12)!important;z-index:20;box-shadow:3px 10px 22px rgba(0,0,0,.25)}
+#notes .note.clip:hover .msg{display:block;-webkit-line-clamp:unset;max-height:none}
+#notes .note.clip .from::before{content:"↗ 마우스를 올리면 전체 보기";display:block;font-size:11px;opacity:.6;margin-bottom:1px}
+#notes .note.clip:hover .from::before{display:none}
 .note{position:absolute;width:172px;min-height:118px;padding:12px 14px 10px;font:700 16px/1.25 "Gaegu",sans-serif;color:#3b2a1a;box-shadow:2px 6px 12px rgba(0,0,0,.18);word-break:keep-all;overflow-wrap:anywhere;animation:stick .5s ease-out both}
 .note::before{content:"";position:absolute;left:50%;top:-8px;width:54px;height:18px;margin-left:-27px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:rotate(-3deg)}
 .note .to{font-size:13px;opacity:.65;margin-bottom:3px}
@@ -715,10 +722,18 @@ function noteEl(n,slot){
   const f=document.createElement('div'); f.className='from'; f.textContent='- '+(n.name&&n.name.trim()?n.name.trim():'익명');
   d.append(to,m,f); return d;
 }
+// 긴 메모는 글자 크기를 줄여 한 장에 다 들어가게, 그래도 넘치면 마우스를 올려 전체 보기
+function fitNote(e){
+  const m=e.querySelector('.msg'); if(!m) return; e.classList.remove('clip');
+  for(let fs=16; fs>=11; fs--){ m.style.fontSize=fs+'px'; if(m.scrollHeight<=m.clientHeight+1) return; }
+  e.classList.add('clip');
+}
+function fitAllNotes(){ notesEl.querySelectorAll('.note').forEach(fitNote); }
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>fitAllNotes());
 function renderNotes(){
   const slots=noteSlots(); notesEl.innerHTML='';
   shown=allNotes.slice(0,slots.length);
-  shown.forEach((n,i)=>{ const e=noteEl(n,slots[i]); e.style.animationDelay=(i*0.06)+'s'; notesEl.appendChild(e); });
+  shown.forEach((n,i)=>{ const e=noteEl(n,slots[i]); e.style.animationDelay=(i*0.06)+'s'; notesEl.appendChild(e); fitNote(e); });
   countEl.textContent=allNotes.length?`아주에게 온 메모 ${allNotes.length}장`:'';
   document.getElementById('memoGoN').textContent=allNotes.length?`${allNotes.length}장`:'';
   if(memoPage.classList.contains('on')) renderMemoPage();
@@ -726,7 +741,7 @@ function renderNotes(){
   if(allNotes.length>slots.length) cycleT=setInterval(()=>{ // 메모가 많으면 하나씩 바꿔 보여주기
     const hidden=allNotes.filter(n=>!shown.includes(n)); if(!hidden.length) return;
     const i=Math.floor(Math.random()*shown.length), n=hidden[Math.floor(Math.random()*hidden.length)];
-    shown[i]=n; const e=noteEl(n,slots[i]); notesEl.children[i].replaceWith(e);
+    shown[i]=n; const e=noteEl(n,slots[i]); notesEl.children[i].replaceWith(e); fitNote(e);
   },5000);
 }
 function renderMemoPage(){
