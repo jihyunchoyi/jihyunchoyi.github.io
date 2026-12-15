@@ -54,8 +54,6 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 
 /* booth */
 .tile{position:absolute;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.tile .nextmark{border:2px solid var(--yellow);box-shadow:0 0 8px rgba(255,191,60,.8);animation:mark 1.2s ease-in-out infinite}
-@keyframes mark{50%{border-color:#fff3c4;box-shadow:0 0 2px rgba(255,191,60,.4)}}
 .tile .win{position:absolute;overflow:hidden;background:#fff}
 .tile .win video,.tile .win img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .tile .win video{transform:scaleX(-1)}
@@ -66,7 +64,6 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 .slot{position:absolute;left:179px;width:160px;height:111px;background:#fff;overflow:hidden}
 .slot video,.slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .slot video{transform:scaleX(-1)}
-.slot.live::after{content:"";position:absolute;inset:0;border:3px solid var(--yellow);z-index:2;pointer-events:none}
 .slot .cnt{position:absolute;inset:0;display:grid;place-items:center;font:500 64px/1 var(--dot);color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none}
 .slot .msg{position:absolute;inset:0;display:grid;place-items:center;padding:8px;text-align:center;font:13px/1.4 sans-serif;color:var(--ink)}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -107,8 +104,37 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
 #heart.busy{animation:beat .5s infinite}
 @keyframes beat{50%{transform:scale(1.15)}}
 #heart:focus-visible{outline:2px solid var(--yellow);outline-offset:4px}
-#save{position:absolute;left:22px;top:292px;width:135px;height:38px;background:var(--cyan);border:3px solid #fff;color:#fff;font:400 22px/1 var(--dot);letter-spacing:2px;cursor:pointer;display:none;z-index:2}
-#save.on{display:block;animation:pop .35s ease-out}
+#save,#letter{position:absolute;left:22px;top:282px;width:135px;height:34px;background:var(--cyan);border:3px solid #fff;color:#fff;font:400 22px/1 var(--dot);letter-spacing:2px;cursor:pointer;display:none;z-index:2}
+#save.on,#letter.on{display:block;animation:pop .35s ease-out}
+#letter{top:322px;font-size:18px;background:var(--yellow);color:#2a1c0c}
+#save:hover,#letter:hover{filter:brightness(1.07)}
+/* 홈 화면 배경의 메모들 */
+#notes{position:absolute;inset:0;z-index:1;pointer-events:none;transition:opacity .4s}
+#notes.off{opacity:0;visibility:hidden}
+.note{position:absolute;width:172px;min-height:118px;padding:12px 14px 10px;font:700 16px/1.25 "Gaegu",sans-serif;color:#3b2a1a;box-shadow:2px 6px 12px rgba(0,0,0,.18);word-break:keep-all;overflow-wrap:anywhere;animation:stick .5s ease-out both}
+.note::before{content:"";position:absolute;left:50%;top:-8px;width:54px;height:18px;margin-left:-27px;background:rgba(255,255,255,.55);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:rotate(-3deg)}
+.note .to{font-size:13px;opacity:.65;margin-bottom:3px}
+.note .msg{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;min-height:60px}
+.note .from{text-align:right;font-size:14px;margin-top:4px;opacity:.8}
+@keyframes stick{0%{opacity:0;transform:translateY(-10px) rotate(var(--r)) scale(1.05)}100%{opacity:1;transform:rotate(var(--r))}}
+#noteCount{position:absolute;right:50px;top:30px;font:700 20px/1 "Gaegu",sans-serif;color:var(--ink);z-index:2}
+#stage.m #noteCount{right:16px;top:auto;bottom:8px;font-size:16px}
+/* 아주에게 편지 쓰기 */
+#write{position:absolute;inset:0;z-index:20;display:none;place-items:center;background:rgba(40,28,16,.35)}
+#write.on{display:grid}
+#write form{width:330px;padding:22px 22px 16px;background:#fff6c8;box-shadow:4px 10px 26px rgba(0,0,0,.3);transform:rotate(-1.5deg);font:700 17px/1.3 "Gaegu",sans-serif;color:#3b2a1a}
+#write h2{font:700 24px/1.1 "Gaegu",sans-serif;margin:0 0 10px}
+#write textarea,#write input{width:100%;font:700 18px/1.35 "Gaegu",sans-serif;color:#3b2a1a;background:rgba(255,255,255,.65);border:0;border-bottom:2px dashed #c9a96b;padding:8px;outline:none;resize:none}
+#write textarea{height:120px}
+#write input{margin-top:8px}
+#write textarea:focus,#write input:focus{background:#fff}
+#write .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+#write .row small{font-size:14px;opacity:.6}
+#write button{border:0;padding:8px 16px;font:400 18px/1 var(--dot);cursor:pointer}
+#write .send{background:var(--cyan);color:#fff}
+#write .close{background:#e6dcc4;color:#3b2a1a}
+#write .done{text-align:center;font-size:22px;padding:30px 0}
+#write .err{color:#c0392b;font-size:14px;min-height:18px;margin-top:6px}
 #save:hover{filter:brightness(1.07)}
 #save:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
 @keyframes pop{0%{transform:scale(.7);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -167,6 +193,7 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
         </div>
         <button id="heart" aria-label="사진 찍기"><svg viewBox="0 0 11 9" shape-rendering="crispEdges"><path class="in" d="M1 1h3v1h1v1h1V2h1V1h3v3H9v1H8v1H7v1H6v1H5V7H4V6H3V5H2V4H1z"/><g id="hp" fill="#fff"></g></svg></button>
         <button id="save">SAVE</button>
+        <button id="letter">TO AJU.</button>
         <div id="notice" role="alertdialog"><div id="noticeText"></div><button class="ok">OK</button><button class="no">NO</button></div>
       </div>
     </div>
@@ -175,6 +202,19 @@ header h1{position:absolute;left:50px;top:6px;font:300 50px/1 var(--dot);color:v
   <button id="enter">ENTER</button>
   <button id="back" style="display:none" aria-label="홈으로 돌아가기">&lt; HOME</button>
 
+  <div id="notes" aria-label="아주에게 온 메모들"></div>
+  <div id="noteCount"></div>
+  <div id="write" role="dialog" aria-modal="true" aria-labelledby="wtitle">
+    <form>
+      <h2 id="wtitle">아주에게 하고 싶은 말</h2>
+      <div class="body">
+        <textarea id="wmsg" maxlength="200" placeholder="아주야, ..." required></textarea>
+        <input id="wname" maxlength="20" placeholder="이름 (비워두면 익명)">
+        <div class="err" id="werr"></div>
+        <div class="row"><small id="wcnt">0 / 200</small><span><button type="button" class="close">닫기</button> <button type="submit" class="send">보내기</button></span></div>
+      </div>
+    </form>
+  </div>
   <div class="screen" id="boothExtra">
     <div id="paws"></div>
     <div id="buddy">
@@ -202,7 +242,7 @@ function fit(){
   const s=Math.min(iw/next.w,ih/next.h);
   stage.style.transform=`translateX(-50%) scale(${s})`;
   stage.style.top=Math.max(0,(ih-next.h*s)/2)+'px';
-  if(L!==next){ L=next; pos={...L.start}; target=null; paws.innerHTML=''; place(); }
+  if(L!==next){ L=next; pos={...L.start}; target=null; paws.innerHTML=''; place(); renderNotes(); }
 }
 addEventListener('resize',fit);
 
@@ -220,7 +260,8 @@ function go(page){
   const b=page==='booth';
   home.classList.toggle('on',!b); booth.classList.toggle('on',b); extra.classList.toggle('on',b);
   enter.style.display=b?'none':''; back.style.display=b?'':'none'; back.textContent=stage.classList.contains('m')?'HOME':'< HOME';
-  b?(startBooth(),startWalk()):(stopCam(),stopWalk());
+  b?(startBooth(),startWalk()):(stopCam(),stopWalk(),loadNotes());
+  notesEl.classList.toggle('off',b); countEl.style.display=b?'none':'';
   if(location.hash!==(b?'#booth':'')) history.replaceState(null,'',b?'#booth':location.pathname);
 }
 
@@ -262,7 +303,7 @@ function pickTiles(n){ tiles = n>=1&&n<=3 ? shuffle(LAND).slice(0,n) : []; }
 function winsOf(){ const w=[]; tiles.forEach((t,ti)=>FR[t].wins.forEach(r=>w.push({ti,r}))); return w; }
 function render(){
   slotsEl.innerHTML='';
-  if(typeof saveBtn!=='undefined') saveBtn.classList.toggle('on', !!mode && shots.length>=total());
+  if(typeof saveBtn!=='undefined'){ const done=!!mode && shots.length>=total(); saveBtn.classList.toggle('on',done); letterBtn.classList.toggle('on',done); }
   cutBtns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===mode)));
   if(!mode){ // 고르기 전: 빈 칸 3개
     const h=(COL.h-COL.gap*2)/3;
@@ -290,7 +331,6 @@ function render(){
       else if(camErr){ if(i===shots.length){ const m=document.createElement('div'); m.className='msg'; m.textContent=camMsg; w.appendChild(m); } }
       else if(stream){ w.appendChild(mkVid()); w.appendChild(mkGrain()); }
       el.appendChild(w);
-      if(i===shots.length && stream && !camErr){ const mk=document.createElement('div'); mk.className='over nextmark'; mk.style.cssText=w.style.cssText; el.appendChild(mk); }
     });
     const f=new Image(); f.className='frame'; f.src=FR[t].src; f.alt=''; el.appendChild(f);
     slotsEl.appendChild(el); y+=z.h+gap;
@@ -517,7 +557,7 @@ function goal(){ return clampPos({x:cur.x-FOOT.x*L.k, y:cur.y-FOOT.y*L.k}); }
 function behindCard(){ if(L!==DESK) return false; const k=L.k, x0=pos.x+140*k, x1=pos.x+282*k; return x1>456 && x0<832 && pos.y<642; }
 document.addEventListener('pointerdown',e=>{
   if(!running || !document.getElementById('boothExtra').classList.contains('on')) return;
-  if(e.target.closest('.card,button,[role=button],header,#notice')) return;   // 바닥만
+  if(e.target.closest('.card,button,[role=button],header,#notice,#write')) return;   // 바닥만
   cur=toStage(e); followUntil=performance.now()+7000; target=goal();
   const m=document.createElement('img'); m.className='callpaw'; m.src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22%23ff8fa8%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.1%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2215.6%22%20rx%3D%225.4%22%20ry%3D%224.6%22/%3E%3Cellipse%20cx%3D%225.6%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%229.8%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2214.2%22%20cy%3D%225.8%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3Cellipse%20cx%3D%2218.4%22%20cy%3D%229.6%22%20rx%3D%222.2%22%20ry%3D%222.8%22/%3E%3C/g%3E%3C/svg%3E"; m.alt='';
   m.style.left=cur.x+'px'; m.style.top=cur.y+'px'; paws.appendChild(m); setTimeout(()=>m.remove(),1000);
@@ -558,6 +598,87 @@ function startWalk(){
   if(running) return; running=true; lastT=0; waitUntil=performance.now()+1500; raf=requestAnimationFrame(tick);
 }
 function stopWalk(){ running=false; cancelAnimationFrame(raf); buddy.classList.remove('walk'); }
+
+// ---- 아주에게 남기는 메모 (Supabase에 저장, 연결 전에는 이 기기에만 저장) ----
+const SUPA={url:'', key:''};   // ← Supabase Project URL / publishable key
+const notesEl=document.getElementById('notes'), countEl=document.getElementById('noteCount');
+const letterBtn=document.getElementById('letter'), writeEl=document.getElementById('write');
+const NOTE_COLORS=['#fff3a8','#ffd6e0','#d4f2e2','#d9e8ff','#ffe2c2'];
+const online=()=>!!(SUPA.url&&SUPA.key);
+async function fetchNotes(){
+  if(online()){
+    const r=await fetch(`${SUPA.url}/rest/v1/aju_notes?select=id,name,message,created_at&order=created_at.desc&limit=300`,{headers:{apikey:SUPA.key}});
+    if(!r.ok) throw new Error('load '+r.status); return await r.json();
+  }
+  try{ return JSON.parse(localStorage.getItem('aju-notes')||'[]'); }catch(e){ return []; }
+}
+async function addNote(name,message){
+  if(online()){
+    const r=await fetch(`${SUPA.url}/rest/v1/aju_notes`,{method:'POST',headers:{apikey:SUPA.key,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({name,message})});
+    if(!r.ok) throw new Error('save '+r.status); return;
+  }
+  let a=[]; try{ a=JSON.parse(localStorage.getItem('aju-notes')||'[]'); }catch(e){}
+  a.unshift({id:String(Date.now()),name,message,created_at:new Date().toISOString()});
+  try{ localStorage.setItem('aju-notes',JSON.stringify(a.slice(0,300))); }catch(e){}
+}
+// 메모가 붙을 자리 (카드 양옆 / 모바일은 카드 아래)
+function noteSlots(){
+  if(L===MOB) return [[14,566],[204,574],[20,708],[198,716]];
+  const xs=[36,232,852,1050], ys=[104,262,420,572], out=[];
+  ys.forEach((y,yi)=>xs.forEach((x,xi)=>out.push([x+(yi%2?14:0),y])));
+  return out;
+}
+let allNotes=[], shown=[], cycleT=0;
+function hash(str){ let h=0; for(const c of String(str)) h=(h*31+c.charCodeAt(0))|0; return Math.abs(h); }
+function noteEl(n,slot){
+  const d=document.createElement('div'); d.className='note';
+  const h=hash(n.id||n.created_at), r=(h%11)-5;
+  d.style.cssText=`left:${slot[0]+(h%9)-4}px;top:${slot[1]+(h%7)-3}px;background:${NOTE_COLORS[h%NOTE_COLORS.length]};--r:${r}deg;transform:rotate(${r}deg)`;
+  const to=document.createElement('div'); to.className='to'; to.textContent='to. 아주';
+  const m=document.createElement('div'); m.className='msg'; m.textContent=n.message;
+  const f=document.createElement('div'); f.className='from'; f.textContent='- '+(n.name&&n.name.trim()?n.name.trim():'익명');
+  d.append(to,m,f); return d;
+}
+function renderNotes(){
+  const slots=noteSlots(); notesEl.innerHTML='';
+  shown=allNotes.slice(0,slots.length);
+  shown.forEach((n,i)=>{ const e=noteEl(n,slots[i]); e.style.animationDelay=(i*0.06)+'s'; notesEl.appendChild(e); });
+  countEl.textContent=allNotes.length?`아주에게 온 메모 ${allNotes.length}장`:'';
+  clearInterval(cycleT);
+  if(allNotes.length>slots.length) cycleT=setInterval(()=>{ // 메모가 많으면 하나씩 바꿔 보여주기
+    const hidden=allNotes.filter(n=>!shown.includes(n)); if(!hidden.length) return;
+    const i=Math.floor(Math.random()*shown.length), n=hidden[Math.floor(Math.random()*hidden.length)];
+    shown[i]=n; const e=noteEl(n,slots[i]); notesEl.children[i].replaceWith(e);
+  },5000);
+}
+async function loadNotes(){ try{ allNotes=await fetchNotes(); }catch(e){ allNotes=allNotes||[]; } renderNotes(); }
+// 편지 쓰기 창
+const wform=writeEl.querySelector('form'), wmsg=document.getElementById('wmsg'), wname=document.getElementById('wname'), werr=document.getElementById('werr'), wbody=writeEl.querySelector('.body');
+function openWrite(){ werr.textContent=''; writeEl.classList.add('on'); wbody.style.display=''; const d=writeEl.querySelector('.done'); if(d) d.remove(); setTimeout(()=>wmsg.focus(),50); }
+function closeWrite(){ writeEl.classList.remove('on'); }
+letterBtn.onclick=openWrite;
+writeEl.querySelector('.close').onclick=closeWrite;
+writeEl.addEventListener('pointerdown',e=>{ if(e.target===writeEl) closeWrite(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&writeEl.classList.contains('on')) closeWrite(); });
+wmsg.oninput=()=>{ document.getElementById('wcnt').textContent=`${wmsg.value.length} / 200`; };
+wform.onsubmit=async e=>{
+  e.preventDefault();
+  const msg=wmsg.value.trim(), name=wname.value.trim().slice(0,20);
+  if(!msg){ werr.textContent='하고 싶은 말을 적어주세요.'; return; }
+  let last=0; try{ last=+localStorage.getItem('aju-note-last')||0; }catch(e){}
+  if(Date.now()-last<20000){ werr.textContent='조금 있다가 다시 보내주세요.'; return; }
+  const btn=wform.querySelector('.send'); btn.disabled=true; btn.textContent='...';
+  try{
+    await addNote(name,msg.slice(0,200));
+    try{ localStorage.setItem('aju-note-last',String(Date.now())); }catch(e){}
+    wmsg.value=''; wmsg.oninput();
+    wbody.style.display='none'; const d=document.createElement('div'); d.className='done'; d.textContent='아주에게 잘 전했어요 ♡'; wform.appendChild(d);
+    talk.classList.add('out'); setTimeout(()=>{ talk.textContent='고마워! 잘 읽을게'; talk.classList.remove('out'); },200);
+    setTimeout(closeWrite,1600);
+    loadNotes();
+  }catch(err){ werr.textContent='보내지 못했어요. 잠시 후 다시 시도해 주세요.'; }
+  finally{ btn.disabled=false; btn.textContent='보내기'; }
+};
 enter.onclick=()=>go('booth');
 const back=document.getElementById('back'); back.onclick=()=>go('home');
 const t=document.getElementById('title');
