@@ -113,12 +113,16 @@ const WORDS=['@JYEONGNY','PHOTO','BOOTH'];
 let S=1;
 function fit(){
   const W=2576,H=1449;
-  S=Math.min(Math.max(innerWidth/W,innerHeight/H),innerWidth/1300);
+  S=Math.min(innerWidth/W,innerHeight/H);
   stage.style.transform=`translate(-50%,-50%) scale(${S})`;
   const d=Math.min(devicePixelRatio||1,2);
   view.width=Math.round(644*S*d);view.height=Math.round(482*S*d);
 }
 addEventListener('resize',fit);fit();
+/* fullscreen for the booth monitor: F key or double-click the wall */
+function fs(){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}}
+addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!e.repeat)fs()});
+addEventListener('dblclick',e=>{if(e.target===document.body||e.target===stage)fs()});
 /* ---------- face stickers ---------- */
 function at(c,p,a,fn){c.save();c.translate(p.x,p.y);c.rotate(a);fn();c.restore()}
 function pig(c,P,s,a){at(c,P(1),a,()=>{
