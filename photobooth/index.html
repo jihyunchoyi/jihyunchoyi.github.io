@@ -310,23 +310,24 @@ function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
 function cellRect(i,W,H,g){const cw=(W-2*g)/3,ch=(H-2*g)/3;return[(i%3)*(cw+g),Math.floor(i/3)*(ch+g),cw,ch]}
 
 /* ---------- state ---------- */
-let sel=-1,hint=0,camReady=false,landmarker=null,lastFaces=null,lastT=-1,shots=[],target=-1,busy=false,mode='same',resultURL=null;
+let picks=[],cur=-1,hint=0,camReady=false,landmarker=null,lastFaces=null,lastT=-1,shots=[],target=-1,busy=false,mode='same',resultURL=null;
 const lcd=t=>$('lcd').textContent=t;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 function render(){
   const W=view.width,H=view.height,g=W*.005;
   vctx.fillStyle='#050505';vctx.fillRect(0,0,W,H);
-  if(sel>=0){const s=shots[0];
-    if(s)drawCell(vctx,FX[sel],0,0,W,H,s.img,s.img.width,s.img.height,s.faces);
-    else drawCell(vctx,FX[sel],0,0,W,H,video,video.videoWidth,video.videoHeight,lastFaces);
-    return}
+  if(cur>=0){drawCell(vctx,FX[cur],0,0,W,H,video,video.videoWidth,video.videoHeight,lastFaces);return}
   const hl=hint>performance.now();
   for(let i=0;i<9;i++){
     const [x,y,w,h]=cellRect(i,W,H,g),s=shots[i];
     if(s)drawCell(vctx,FX[i],x,y,w,h,s.img,s.img.width,s.img.height,s.faces);
     else drawCell(vctx,FX[i],x,y,w,h,video,video.videoWidth,video.videoHeight,lastFaces);
     if(hl){vctx.strokeStyle=`rgba(136,209,213,${.5+.5*Math.sin(performance.now()/90)})`;vctx.lineWidth=W*.008;vctx.strokeRect(x+vctx.lineWidth/2,y+vctx.lineWidth/2,w-vctx.lineWidth,h-vctx.lineWidth)}
+    const k=picks.indexOf(i);
+    if(k>=0){const lw=W*.009;vctx.strokeStyle='#88d1d5';vctx.lineWidth=lw;vctx.strokeRect(x+lw/2,y+lw/2,w-lw,h-lw);
+      const r=h*.11,bx=x+r*1.2,by=y+r*1.2;vctx.fillStyle='#88d1d5';vctx.beginPath();vctx.arc(bx,by,r,0,6.29);vctx.fill();
+      vctx.fillStyle='#203436';vctx.font=`700 ${r*1.25}px Orbitron, sans-serif`;vctx.textAlign='center';vctx.textBaseline='middle';vctx.fillText(k+1,bx,by+r*.06)}
     if(target===i){vctx.strokeStyle='#88d1d5';vctx.lineWidth=W*.008;vctx.strokeRect(x+vctx.lineWidth/2,y+vctx.lineWidth/2,w-vctx.lineWidth,h-vctx.lineWidth)}
   }
 }
@@ -384,21 +385,22 @@ function snap(){const c=document.createElement('canvas');c.width=video.videoWidt
 
 async function compose(){
   try{await document.fonts.load("600 40px Orbitron");await document.fonts.load("40px Lobster")}catch(e){}
-  const CW=1440,CH=1080,M=60,W=CW+M*2,bandY=M+CH,H=bandY+260;
+  const n=shots.length,cols=Math.round(Math.sqrt(n)),CW=n===1?1440:960,CH=CW*.75,M=60,G=30;
+  const W=cols*CW+(cols-1)*G+M*2,k=W/3060,bandY=M+cols*CH+(cols-1)*G,H=bandY+Math.round(360*Math.max(k,.72));
   const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1d1d1e');bg.addColorStop(1,'#121213');x.fillStyle=bg;x.fillRect(0,0,W,H);
-  const s=shots[0];drawCell(x,FX[sel],M,M,CW,CH,s.img,s.img.width,s.img.height,s.faces);
-  const tw=58,th=68,gap=4,wg=26;
+  shots.forEach((s,i)=>drawCell(x,FX[picks[i]],M+(i%cols)*(CW+G),M+Math.floor(i/cols)*(CH+G),CW,CH,s.img,s.img.width,s.img.height,s.faces));
+  const q=Math.max(k,.6),tw=96*q,th=112*q,gap=6*q,wg=44*q;
   const total=WORDS.reduce((a,w)=>a+w.length*tw+(w.length-1)*gap,0)+wg*(WORDS.length-1);
-  let px=(W-total)/2;const py=bandY+58;
-  x.font="600 38px Orbitron, sans-serif";x.textAlign='center';x.textBaseline='middle';
+  let px=(W-total)/2;const py=bandY+(H-bandY)*.22;
+  x.font=`600 ${64*q}px Orbitron, sans-serif`;x.textAlign='center';x.textBaseline='middle';
   for(const w of WORDS){for(const ch of w){
     const g=x.createLinearGradient(0,py,0,py+th);g.addColorStop(0,'#b4e8ea');g.addColorStop(.45,'#88d1d5');g.addColorStop(1,'#73c2c7');
-    x.fillStyle=g;x.beginPath();x.roundRect(px,py,tw,th,14);x.fill();
-    x.fillStyle='#203436';x.fillText(ch,px+tw/2,py+th/2+2);px+=tw+gap}
+    x.fillStyle=g;x.beginPath();x.roundRect(px,py,tw,th,22*q);x.fill();
+    x.fillStyle='#203436';x.fillText(ch,px+tw/2,py+th/2+3*q);px+=tw+gap}
     px+=wg-gap}
   const d=new Date(),ds=`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
-  x.font="600 24px Orbitron, sans-serif";x.fillStyle='#7d8a8b';x.fillText(ds,W/2,py+th+48);
+  x.font=`600 ${34*q}px Orbitron, sans-serif`;x.fillStyle='#7d8a8b';x.fillText(ds,W/2,py+th+70*q);
   return new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/jpeg',.93));
 }
 
@@ -406,12 +408,14 @@ async function shoot(){
   if(busy)return;
   if(!camReady){startCam();return}
   audio();
-  if(sel<0){hint=performance.now()+1400;if(ac)beep(330,.12);return}
+  if(![1,4,9].includes(picks.length)){hint=performance.now()+1400;if(ac)beep(330,.12);return}
   busy=true;closeResult();$('lens').classList.add('on');
   const tray=$('tray');tray.classList.remove('out');
   $('shutter').classList.add('press');setTimeout(()=>$('shutter').classList.remove('press'),150);
   shots=[];
-  await countdown(3,-1);flash();shots=[snap()];
+  shots=[];
+  for(let k=0;k<picks.length;k++){cur=picks[k];await countdown(k?2:3,-1);flash();shots.push(snap());if(k<picks.length-1)await sleep(500)}
+  cur=-1;
   
   $('lens').classList.remove('on');lcd('인화 중… 잠시만요');
   if(resultURL)URL.revokeObjectURL(resultURL);
@@ -428,20 +432,19 @@ function openResult(){
   $('modal').classList.add('on');$('save').focus();
 }
 function closeResult(){$('modal').classList.remove('on')}
-function back(){if(busy)return;sel=-1;shots=[];$('tray').classList.remove('out')}
+function back(){if(busy)return;picks=[];shots=[];$('tray').classList.remove('out')}
 function again(){closeResult();shots=[];$('tray').classList.remove('out');lcd('준비 완료! 촬영 버튼을 누르세요')}
 
 $('shutter').onclick=shoot;
 document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{
-  if(busy)return;FX=MODES[b.dataset.mode];shots=[];sel=-1;
+  if(busy)return;FX=MODES[b.dataset.mode];shots=[];picks=[];
   document.querySelectorAll('.fbtn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});
   audio();if(ac)beep(1200,.05)});
 $('bulb').onclick=()=>{const on=!stage.classList.contains('on');stage.classList.toggle('on',on);stage.classList.toggle('off',!on);$('bulb').setAttribute('aria-pressed',on);audio();if(ac)beep(on?1600:700,.05)};
 $('print').onclick=openResult;
 view.onclick=e=>{if(busy||!camReady)return;audio();
-  if(sel<0){const r=view.getBoundingClientRect(),cx=Math.min(2,Math.floor((e.clientX-r.left)/r.width*3)),cy=Math.min(2,Math.floor((e.clientY-r.top)/r.height*3));
-    sel=cy*3+cx;shots=[];if(ac)beep(1400,.05)}
-  else{back();if(ac)beep(800,.05)}};
+  const r=view.getBoundingClientRect(),cx=Math.min(2,Math.floor((e.clientX-r.left)/r.width*3)),cy=Math.min(2,Math.floor((e.clientY-r.top)/r.height*3)),i=cy*3+cx,k=picks.indexOf(i);
+  if(k>=0){picks.splice(k,1);if(ac)beep(800,.05)}else{picks.push(i);if(ac)beep(1400,.05)}};
 $('close').onclick=closeResult;
 $('again').onclick=again;
 $('printBtn').onclick=()=>window.print();
