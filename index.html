@@ -64,7 +64,7 @@ body.paper #stage,body.paper #work,body.paper #about,body.paper #contact,body.pa
 #hwt img{position:absolute;display:block;-webkit-mask-image:linear-gradient(90deg,#000 0,transparent 0);mask-image:linear-gradient(90deg,#000 0,transparent 0)}
 #tagline.gone{opacity:0;transform:translateY(-40px);pointer-events:none}
 #email,.email{right:32px;top:22px;z-index:5}
-.nav{right:880px;top:392px;z-index:5;text-align:right;display:flex;flex-direction:column}
+.nav{right:calc(880px + var(--dx,0px));top:392px;z-index:5;text-align:right;display:flex;flex-direction:column}
 .nav>*{position:relative;align-self:flex-end;text-align:right;transition:color .2s}
 .nav>*::after{content:"";position:absolute;left:-0.06em;right:-0.06em;bottom:0.53em;height:0.08em;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
 .nav>*:hover,.nav .hello,.nav .cur{color:var(--blue)}
@@ -74,7 +74,7 @@ body.paper #stage,body.paper #work,body.paper #about,body.paper #contact,body.pa
 .name{transition:color .2s}
 
 /* ===== 사진 ===== */
-#photo{left:1171px;top:31px;width:332px;height:497px;object-fit:cover;z-index:1}
+#photo{left:calc(1171px + var(--dx,0px));top:31px;width:332px;height:497px;object-fit:cover;z-index:1}
 
 /* ===== 큰 Portfolio 글자 ===== */
 #logo{right:45px;top:774px;font-size:342px;line-height:1;font-weight:700;letter-spacing:-0.045em;white-space:nowrap;transform-origin:100% 0.863em;z-index:5}
@@ -112,7 +112,7 @@ body.paper #stage,body.paper #work,body.paper #about,body.paper #contact,body.pa
 .card i.b{top:100%;margin-top:7px}
 .card i.t{bottom:100%;margin-bottom:7px}
 /* Work 분류 메뉴 */
-#wfilter{left:1084px;top:60px;z-index:6;display:flex;flex-direction:column;align-items:flex-start}
+#wfilter{left:calc(1084px + var(--dx,0px));top:60px;z-index:6;display:flex;flex-direction:column;align-items:flex-start}
 #wfilter button{position:relative;transition:color .2s}
 #wfilter button::after{content:"";position:absolute;left:-0.06em;right:-0.06em;bottom:0.53em;height:0.08em;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
 #wfilter button:hover,#wfilter button.on{color:var(--blue)}
@@ -126,7 +126,7 @@ body.w #wbig{animation:rise .9s cubic-bezier(.2,.7,.2,1)}
 
 /* ===== About 페이지 ===== */
 #abig{left:-14px;top:174px;font-size:342px;line-height:1;font-weight:700;letter-spacing:-0.045em;color:#ddd;z-index:1;white-space:nowrap}
-#ahero{left:0;top:0;width:1920px;height:1080px;z-index:1;pointer-events:none}
+#ahero{left:0;top:0;width:100%;height:1080px;z-index:1;pointer-events:none}
 #ahero>*{position:absolute}
 #me{right:30px;top:320px;font-size:342px;line-height:1;font-weight:700;letter-spacing:-0.045em;color:#5ec0f2;z-index:2;white-space:nowrap}
 #about .logo2{right:32px;top:975px;font-size:109px;line-height:1;font-weight:700;letter-spacing:-0.045em;z-index:5}
@@ -156,7 +156,7 @@ body.c #cbig{animation:rise .9s cubic-bezier(.2,.7,.2,1)}
 #idphoto{left:44px;top:559px;width:206px;height:289px;object-fit:cover;z-index:3}
 #idcap{left:44px;top:862px;z-index:3;font-family:Inter,Pretendard,-apple-system,sans-serif;font-size:23px;line-height:30px;font-weight:600;letter-spacing:-0.01em}
 #idcap span{display:block;font-size:16px;line-height:22px;font-weight:400;color:#444}
-#resume{left:0;top:560px;width:1920px;z-index:2;font-family:Inter,Pretendard,-apple-system,sans-serif;will-change:transform}
+#resume{left:0;top:560px;width:100%;z-index:2;font-family:Inter,Pretendard,-apple-system,sans-serif;will-change:transform}
 .sec{display:grid;grid-template-columns:323px 1fr;padding-left:377px;margin-bottom:82px}
 .sec h3{font-size:23px;font-weight:600;letter-spacing:-0.01em;line-height:32px}
 .it{margin-bottom:8px}
@@ -529,13 +529,16 @@ const items = [...list.children];
 const lerp=(a,b,t)=>a+(b-a)*t, clamp=t=>Math.max(0,Math.min(1,t));
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 
-let vh=innerHeight, cur=scrollY, raf=0, active=-1, scale=1;
+let vh=innerHeight, cur=scrollY, raf=0, active=-1, scale=1, SW=1920;
 
 function layout(){
   vh=innerHeight;
   const s=Math.min(innerWidth/1920, vh/1080);
   scale=s;
-  stage.style.transform=work.style.transform=$('about').style.transform=$('contact').style.transform=$('detail').style.transform=`translate(${(innerWidth-1920*s)/2}px,${(vh-1080*s)/2}px) scale(${s})`;
+  // 화면이 16:9보다 가로로 길면 무대를 옆으로 늘려서 양쪽 빈 공간이 안 생기게
+  SW=Math.max(1920, Math.round(innerWidth/s));
+  const ox=(innerWidth-SW*s)/2;
+  [stage,work,$('about'),$('contact'),$('detail')].forEach(el=>{ el.style.width=SW+'px'; el.style.setProperty('--dx',(SW-1920)/2+'px'); el.style.transform=`translate(${ox}px,${(vh-1080*s)/2}px) scale(${s})`; });
   track.style.height=(vh*(1+SCROLL_INTRO+SCROLL_LIST+SCROLL_HOLD))+'px';
   draw(cur);
 }
@@ -651,7 +654,7 @@ function wdraw(){
     const c=cards[i], r=i%ROT.length;
     let x;
     if(looping){ x=217+k*GAP-off; x=((x-MINX)%L+L)%L+MINX; }
-    else x=960+(k-(n-1)/2)*GAP-off;
+    else x=SW/2+(k-(n-1)/2)*GAP-off;
     c.style.transform=`translate(${x-176}px,${Y[r]-251}px) rotate(${ROT[r]+tilt}deg)`;
   });
   wraf = off!==wt ? requestAnimationFrame(wdraw) : 0;
