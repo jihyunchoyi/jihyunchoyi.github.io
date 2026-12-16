@@ -320,6 +320,8 @@ function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
 let GRADE=0;
 const NOISE=(()=>{const n=document.createElement('canvas');n.width=n.height=256;const x=n.getContext('2d'),d=x.createImageData(256,256);
   for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return n})();
+function grain(c,x,y,w,h,a){c.save();c.globalCompositeOperation='overlay';c.globalAlpha=a;c.filter='grayscale(1)';
+  const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512);c.restore()}
 function applyGrade(c,x,y,w,h){
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
   const self=f=>{c.filter=f;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'};
@@ -327,10 +329,10 @@ function applyGrade(c,x,y,w,h){
     const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512)}
   else if(GRADE===2){self('contrast(.8) brightness(1.22) saturate(.82) sepia(.28)');
     c.globalCompositeOperation='screen';c.fillStyle='rgba(78,62,28,.55)';c.fillRect(x,y,w,h);
-    c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,226,130,.45)';c.fillRect(x,y,w,h)}
+    c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,226,130,.45)';c.fillRect(x,y,w,h);grain(c,x,y,w,h,.08)}
   else if(GRADE===3){self(`blur(${w*.0028}px) brightness(1.37) contrast(1.06) saturate(.86)`);
     c.globalCompositeOperation='screen';c.globalAlpha=.5;c.filter=`blur(${w*.022}px) brightness(1.05)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none';
-    c.globalAlpha=1;c.globalCompositeOperation='soft-light';c.fillStyle='rgba(235,240,255,.22)';c.fillRect(x,y,w,h)}
+    c.globalAlpha=1;c.globalCompositeOperation='soft-light';c.fillStyle='rgba(235,240,255,.22)';c.fillRect(x,y,w,h);grain(c,x,y,w,h,.07)}
   else if(GRADE===4){self('grayscale(1) contrast(1.55) brightness(.9)');
     const v=c.createRadialGradient(x+w/2,y+h*.45,h*.25,x+w/2,y+h/2,w*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');c.fillStyle=v;c.fillRect(x,y,w,h);
     c.globalCompositeOperation='overlay';c.globalAlpha=.1;const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512);
