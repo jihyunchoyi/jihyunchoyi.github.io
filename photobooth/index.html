@@ -325,10 +325,10 @@ function applyGrade(c,x,y,w,h){
   const self=f=>{c.filter=f;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'};
   if(GRADE===1){self('contrast(1.08) saturate(.9)');c.globalCompositeOperation='overlay';c.globalAlpha=.2;
     const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512)}
-  else if(GRADE===2){self('contrast(.8) brightness(1.13) saturate(.82) sepia(.28)');
+  else if(GRADE===2){self('contrast(.8) brightness(1.22) saturate(.82) sepia(.28)');
     c.globalCompositeOperation='screen';c.fillStyle='rgba(78,62,28,.55)';c.fillRect(x,y,w,h);
     c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,226,130,.45)';c.fillRect(x,y,w,h)}
-  else if(GRADE===3){self(`blur(${w*.0028}px) brightness(1.28) contrast(1.06) saturate(.86)`);
+  else if(GRADE===3){self(`blur(${w*.0028}px) brightness(1.37) contrast(1.06) saturate(.86)`);
     c.globalCompositeOperation='screen';c.globalAlpha=.5;c.filter=`blur(${w*.022}px) brightness(1.05)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none';
     c.globalAlpha=1;c.globalCompositeOperation='soft-light';c.fillStyle='rgba(235,240,255,.22)';c.fillRect(x,y,w,h)}
   else if(GRADE===4){self('grayscale(1) contrast(1.28) brightness(1.03)');self('grayscale(1)')}
