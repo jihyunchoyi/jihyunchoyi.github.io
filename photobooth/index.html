@@ -320,7 +320,7 @@ function render(){
   if(cur>=0){drawCell(vctx,FX[cur],0,0,W,H,video,video.videoWidth,video.videoHeight,lastFaces);return}
   const hl=hint>performance.now();
   for(let i=0;i<9;i++){
-    const [x,y,w,h]=cellRect(i,W,H,g),s=shots[i];
+    const [x,y,w,h]=cellRect(i,W,H,g),pk=picks.indexOf(i),s=pk>=0?shots[pk]:null;
     if(s)drawCell(vctx,FX[i],x,y,w,h,s.img,s.img.width,s.img.height,s.faces);
     else drawCell(vctx,FX[i],x,y,w,h,video,video.videoWidth,video.videoHeight,lastFaces);
     if(hl){vctx.strokeStyle=`rgba(136,209,213,${.5+.5*Math.sin(performance.now()/90)})`;vctx.lineWidth=W*.008;vctx.strokeRect(x+vctx.lineWidth/2,y+vctx.lineWidth/2,w-vctx.lineWidth,h-vctx.lineWidth)}
@@ -413,9 +413,7 @@ async function shoot(){
   const tray=$('tray');tray.classList.remove('out');
   $('shutter').classList.add('press');setTimeout(()=>$('shutter').classList.remove('press'),150);
   shots=[];
-  shots=[];
-  for(let k=0;k<picks.length;k++){cur=picks[k];await countdown(k?2:3,-1);flash();shots.push(snap());if(k<picks.length-1)await sleep(500)}
-  cur=-1;
+  await countdown(3,-1);flash();const one=snap();shots=picks.map(()=>one);
   
   $('lens').classList.remove('on');lcd('인화 중… 잠시만요');
   if(resultURL)URL.revokeObjectURL(resultURL);
