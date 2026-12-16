@@ -144,11 +144,7 @@ function cat(c,P,s,a){
 }
 
 /* 9 effects — center is original, like Mac Photo Booth */
-const FX=[
-  {n:'돼지코',face:pig},{n:'흑백',f:'grayscale(1) contrast(1.15)'},{n:'루돌프',face:rudolph},
-  {n:'필름',f:'sepia(.5) contrast(1.05) saturate(1.15)',vig:1},{n:'원본'},{n:'강아지',face:dog},
-  {n:'고양이',face:cat},{n:'뽀샤시',f:'brightness(1.12) contrast(.9) saturate(1.05)',glow:1},{n:'팝아트',f:'saturate(2.2) contrast(1.25)'}
-];
+const FX=Array.from({length:9},()=>({n:'원본'}));
 
 function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
@@ -197,7 +193,7 @@ async function startCam(){
     const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});
     video.srcObject=st;await video.play();
     camReady=true;$('camBtn').style.display='none';$('screen').classList.add('live');
-    lcd(landmarker?'준비 완료! 촬영 버튼을 누르세요':'얼굴 인식 불러오는 중…');
+    lcd('준비 완료! 촬영 버튼을 누르세요');
   }catch(e){
     $('startMsg').textContent='카메라를 켤 수 없어요. 주소창 옆 카메라 권한을 허용한 뒤 다시 눌러주세요.';
     lcd('카메라 권한이 필요해요');
@@ -323,7 +319,7 @@ addEventListener('keydown',e=>{
   }
   addEventListener('resize',()=>{size();if(still)frame(0)});size();requestAnimationFrame(frame);
 }
-loadFace();startCam();loop();
+startCam();loop();
 }
 </script>
 </body>
