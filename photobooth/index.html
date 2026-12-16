@@ -57,9 +57,9 @@ button{font-family:inherit;cursor:pointer}
 .modes button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 /* ---------- mobile ---------- */
 .m{display:none}
-body.mob{overflow:auto;background:#000}
+body.mob{overflow:hidden;background:#000;position:fixed;inset:0;overscroll-behavior:none;touch-action:manipulation}
 body.mob #stage{display:none}
-body.mob .m{display:flex;flex-direction:column;align-items:center;gap:14px;min-height:100dvh;padding:calc(18px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));position:relative;z-index:2}
+body.mob .m{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;height:100dvh;overflow:hidden;box-sizing:border-box;padding:calc(18px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));position:relative;z-index:2}
 .mtitle{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;filter:drop-shadow(0 0 14px rgba(136,209,213,.35))}
 .mtitle .w{display:flex;gap:2px}
 .mtitle i{font-style:normal;display:grid;place-items:center;width:clamp(13px,3.9vw,24px);height:clamp(17px,4.9vw,30px);border-radius:5px;background:linear-gradient(#b4e8ea,#88d1d5 45%,#73c2c7);color:#203436;font:600 clamp(10px,2.9vw,17px) Orbitron,sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 3px 6px rgba(0,0,0,.6)}
@@ -140,7 +140,6 @@ body.mob.ring::after{content:"";position:fixed;inset:0;pointer-events:none;z-ind
       </div>
     </div>
     <div class="mcounter"></div>
-    <div class="mlegs"><i></i><i></i></div>
   </div>
 </div>
 <canvas id="snow"></canvas>
@@ -642,8 +641,11 @@ addEventListener('keydown',e=>{
   function layout(){const mob=mq.matches;document.body.classList.toggle('mob',mob);
     if(mob&&scr.parentNode!==$('mbezel'))$('mbezel').appendChild(scr);
     if(!mob&&scr.parentNode!==home)home.insertBefore(scr,next);
-    fit()}
-  mq.addEventListener?mq.addEventListener('change',layout):mq.addListener(layout);addEventListener('resize',()=>{if(document.body.classList.contains('mob'))fit()});
+    sizeM();fit()}
+  mq.addEventListener?mq.addEventListener('change',layout):mq.addListener(layout);addEventListener('resize',()=>{if(document.body.classList.contains('mob')){sizeM();fit()}});
+  function sizeM(){if(!document.body.classList.contains('mob'))return;const m=$('m'),bo=m.querySelector('.mbooth');
+    bo.style.width='';for(let i=0;i<4;i++){const cs=getComputedStyle(m),avail=m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-$('mtitle').offsetHeight-14,h=bo.offsetHeight,w=bo.offsetWidth;
+      if(h<=avail+1)break;bo.style.width=Math.floor(w*avail/h)+'px'}}
   layout();
   const sync=()=>{document.querySelectorAll('[data-mm]').forEach(b=>b.classList.toggle('on',document.querySelector(`.fbtn[data-mode="${b.dataset.mm}"]`).classList.contains('on')));
     document.querySelectorAll('[data-mg]').forEach(b=>b.classList.toggle('on',document.querySelector(`.gbtn[data-g="${b.dataset.mg}"]`).classList.contains('on')))};
