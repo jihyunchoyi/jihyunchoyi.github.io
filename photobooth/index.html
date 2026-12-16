@@ -421,7 +421,7 @@ const SLEEPY={n:'졸린',face:sleepy},ORIG={n:'원본'},XMAS={n:'크리스마스
 const MODES={1:[XMAS,ELF,SLEEPY,MUSTACHE,GLASSES,EARMUFF,SNOWMAN,VIEWF,STARF],2:[YOLOF,SPONGEF,SHADESF,KISSF,ORIG,ORIG,ORIG,ORIG,ORIG],3:Array(9).fill(ORIG)};
 let FX=MODES[1];
 
-let EYE=.2;
+let EYE=.09;
 function bigEye(c,cx,cy,R,X,Y,W,H){
   if(R<3)return;const x0=Math.max(Math.floor(cx-R),Math.ceil(X)),y0=Math.max(Math.floor(cy-R),Math.ceil(Y)),x1=Math.min(Math.ceil(cx+R),Math.floor(X+W)),y1=Math.min(Math.ceil(cy+R),Math.floor(Y+H));
   const bw=x1-x0,bh=y1-y0;if(bw<3||bh<3)return;
