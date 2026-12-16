@@ -945,7 +945,7 @@ function renderNotes(){
 }
 // 메모 드래그해서 옮기기
 notesEl.addEventListener('pointerdown',ev=>{
-  const e=ev.target.closest('.note'); if(!e||ev.button>0) return;
+  const e=ev.target.closest('.note'); if(!e||ev.button>0||true) return;
   ev.preventDefault();
   const st=document.getElementById('stage'), sc=st.getBoundingClientRect().width/st.offsetWidth||1;
   dragging={e,sx:ev.clientX,sy:ev.clientY,x:e.offsetLeft,y:e.offsetTop,sc,moved:false};
