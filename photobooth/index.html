@@ -325,9 +325,12 @@ function applyGrade(c,x,y,w,h){
   const self=f=>{c.filter=f;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'};
   if(GRADE===1){self('contrast(1.08) saturate(.9)');c.globalCompositeOperation='overlay';c.globalAlpha=.2;
     const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512)}
-  else if(GRADE===2){self('sepia(.35) saturate(1.35) brightness(1.04)');c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,205,60,.55)';c.fillRect(x,y,w,h);
-    c.globalCompositeOperation='multiply';c.fillStyle='rgba(255,236,170,.35)';c.fillRect(x,y,w,h)}
-  else if(GRADE===3){self('brightness(1.13) contrast(.88) saturate(1.06)');c.globalCompositeOperation='screen';c.globalAlpha=.4;c.filter=`blur(${w*.018}px)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'}
+  else if(GRADE===2){self('contrast(.8) brightness(1.13) saturate(.82) sepia(.28)');
+    c.globalCompositeOperation='screen';c.fillStyle='rgba(78,62,28,.55)';c.fillRect(x,y,w,h);
+    c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,226,130,.45)';c.fillRect(x,y,w,h)}
+  else if(GRADE===3){self('brightness(1.24) contrast(.94) saturate(1.18)');
+    c.globalCompositeOperation='screen';c.globalAlpha=.42;c.filter=`blur(${w*.014}px)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none';
+    c.globalAlpha=1;c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,170,200,.32)';c.fillRect(x,y,w,h)}
   else if(GRADE===4){self('grayscale(1) contrast(1.12)')}
   c.restore();
 }
