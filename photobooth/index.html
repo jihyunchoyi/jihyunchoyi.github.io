@@ -277,10 +277,10 @@ const NOSETEX=(()=>{const N=256,cv=document.createElement('canvas');cv.width=cv.
     c.strokeStyle=`rgba(${r},${gg},${b},${rr>R?.45:.38})`;c.lineWidth=.9+Math.random()*.8;
     c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(d)*L,y+Math.sin(d)*L);c.stroke()}
   const o=document.createElement('canvas');o.width=o.height=N;const oc=o.getContext('2d');oc.filter='blur(.6px)';oc.drawImage(cv,0,0);return o})();
-function cottonNose(c,P,s,a){at(c,P(1),a,()=>{const D=.105*s/0.36*1;c.save();c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=.04*s;c.shadowOffsetY=.02*s;
+function cottonNose(c,P,s,a){at(c,P(1),a,()=>{const D=.118*s/0.36;c.save();c.shadowColor='rgba(0,0,0,.28)';c.shadowBlur=.04*s;c.shadowOffsetY=.02*s;
   c.drawImage(NOSETEX,-D/2,-D/2,D,D);c.restore()})}
 function santaRudolph(c,P,s,a){
-  if(SANTA.complete)at(c,P(10),a,()=>{const W=1.5*s,H=W*SANTA.naturalHeight/SANTA.naturalWidth;c.drawImage(SANTA,-W*.6,-H*.8+.06*s,W,H)});
+  if(SANTA.complete)at(c,P(10),a,()=>{const W=1.68*s,H=W*SANTA.naturalHeight/SANTA.naturalWidth;c.drawImage(SANTA,-W*.6,-H*.8+.06*s,W,H)});
   cottonNose(c,P,s,a);
 }
 const VIEWF={n:'메리 크리스마스',face:santaRudolph,fixed:viewfinder};
