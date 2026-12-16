@@ -347,7 +347,7 @@ function swagCap(c,P,s,a){if(!SWAG.complete)return;at(c,P(10),a,()=>{
 const SWAGF={n:'스웩 모자',face:swagCap};
 const SLEEPY={n:'졸린',face:sleepy},ORIG={n:'원본'},XMAS={n:'크리스마스',face:xmasHat,fixed:cocoa},ELF={n:'반짝이 눈',fixed:sparkle};
 /* modes: 1 Christmas · 2 jyeon · 3 other season — 9 filter slots each (empty = original) */
-const MODES={1:[XMAS,ELF,SLEEPY,MUSTACHE,GLASSES,EARMUFF,SNOWMAN,VIEWF,STARF],2:[SHARKF,LIPS,SWAGF,ORIG,ORIG,ORIG,ORIG,ORIG,ORIG],3:Array(9).fill(ORIG)};
+const MODES={1:[XMAS,ELF,SLEEPY,MUSTACHE,GLASSES,EARMUFF,SNOWMAN,VIEWF,STARF],2:Array(9).fill(ORIG),3:Array(9).fill(ORIG)};
 let FX=MODES[1];
 
 function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
