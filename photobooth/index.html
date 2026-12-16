@@ -38,6 +38,10 @@ button{font-family:inherit;cursor:pointer}
 .fbtn:hover{box-shadow:0 0 0 3px rgba(136,209,213,.6)}
 .fbtn.on{box-shadow:0 0 0 4px #88d1d5,0 0 16px 4px rgba(136,209,213,.8)}
 .fbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gbtn{position:absolute;z-index:3;width:21px;height:21px;border:0;padding:0;border-radius:50%;background:#8ccfd3;box-shadow:inset 0 -1px 2px rgba(0,0,0,.18);transition:box-shadow .15s,transform .1s}
+.gbtn:hover{transform:scale(1.12)}
+.gbtn.on{box-shadow:0 0 0 3px #fff,0 0 12px 3px rgba(136,209,213,.9)}
+.gbtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .shutter{position:absolute;left:1531px;top:895px;width:268px;height:40px;border:0;padding:0;background:transparent;color:var(--ink);font-size:20px;font-weight:700;letter-spacing:.02em;transition:filter .1s,transform .08s}
 .shutter:hover{filter:brightness(1.08)}
 .shutter:active,.shutter.press{transform:translateY(3px);filter:brightness(.92)}
@@ -79,6 +83,11 @@ button{font-family:inherit;cursor:pointer}
     <div id="cd"></div>
   </div>
   <button class="shutter" id="shutter" aria-label="촬영"></button>
+  <button class="gbtn on" data-g="0" style="left:1572.3px;top:963.9px" aria-label="노멀" aria-pressed="true"></button>
+  <button class="gbtn" data-g="1" style="left:1612.8px;top:963.9px" aria-label="노이즈" aria-pressed="false"></button>
+  <button class="gbtn" data-g="2" style="left:1653.3px;top:963.9px" aria-label="오줌 필터" aria-pressed="false"></button>
+  <button class="gbtn" data-g="3" style="left:1693.7px;top:963.9px" aria-label="뽀샤시" aria-pressed="false"></button>
+  <button class="gbtn" data-g="4" style="left:1734.2px;top:963.9px" aria-label="모노" aria-pressed="false"></button>
   <div class="tray" id="tray"><img id="print" alt="인화된 사진"></div>
 <div id="lcd" hidden></div>
 </div>
@@ -304,7 +313,22 @@ function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
     fx.face(c,P,Math.hypot(L.x-R.x,L.y-R.y),Math.atan2(A.y-B.y,A.x-B.x));
   }
   if(fx.fixed)fx.fixed(c,x,y,w,h);
+  if(GRADE)applyGrade(c,x,y,w,h);
   if(label){c.font=`700 ${h*.085}px 'Noto Sans KR',sans-serif`;c.textAlign='center';c.fillStyle='#fff';c.shadowColor='rgba(0,0,0,.8)';c.shadowBlur=4;c.fillText(label,x+w/2,y+h-h*.07)}
+  c.restore();
+}
+let GRADE=0;
+const NOISE=(()=>{const n=document.createElement('canvas');n.width=n.height=256;const x=n.getContext('2d'),d=x.createImageData(256,256);
+  for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);return n})();
+function applyGrade(c,x,y,w,h){
+  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
+  const self=f=>{c.filter=f;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'};
+  if(GRADE===1){self('contrast(1.08) saturate(.9)');c.globalCompositeOperation='overlay';c.globalAlpha=.2;
+    const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512)}
+  else if(GRADE===2){self('sepia(.35) saturate(1.35) brightness(1.04)');c.globalCompositeOperation='soft-light';c.fillStyle='rgba(255,205,60,.55)';c.fillRect(x,y,w,h);
+    c.globalCompositeOperation='multiply';c.fillStyle='rgba(255,236,170,.35)';c.fillRect(x,y,w,h)}
+  else if(GRADE===3){self('brightness(1.13) contrast(.88) saturate(1.06)');c.globalCompositeOperation='screen';c.globalAlpha=.4;c.filter=`blur(${w*.018}px)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none'}
+  else if(GRADE===4){self('grayscale(1) contrast(1.12)')}
   c.restore();
 }
 function cellRect(i,W,H,g){const cw=(W-2*g)/3,ch=(H-2*g)/3;return[(i%3)*(cw+g),Math.floor(i/3)*(ch+g),cw,ch]}
@@ -440,6 +464,8 @@ document.querySelectorAll('.fbtn').forEach(b=>b.onclick=()=>{
   audio();if(ac)beep(1200,.05)});
 $('bulb').onclick=()=>{const on=!stage.classList.contains('on');stage.classList.toggle('on',on);stage.classList.toggle('off',!on);$('bulb').setAttribute('aria-pressed',on);audio();if(ac)beep(on?1600:700,.05)};
 $('print').onclick=openResult;
+document.querySelectorAll('.gbtn').forEach(b=>b.onclick=()=>{if(busy)return;GRADE=+b.dataset.g;
+  document.querySelectorAll('.gbtn').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});audio();if(ac)beep(1000+GRADE*120,.05)});
 view.onclick=e=>{if(busy||!camReady)return;audio();
   const r=view.getBoundingClientRect(),cx=Math.min(2,Math.floor((e.clientX-r.left)/r.width*3)),cy=Math.min(2,Math.floor((e.clientY-r.top)/r.height*3)),i=cy*3+cx,k=picks.indexOf(i);
   if(k>=0){picks.splice(k,1);if(ac)beep(800,.05)}else{picks.push(i);if(ac)beep(1400,.05)}};
