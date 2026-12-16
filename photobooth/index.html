@@ -331,7 +331,10 @@ function applyGrade(c,x,y,w,h){
   else if(GRADE===3){self(`blur(${w*.0028}px) brightness(1.37) contrast(1.06) saturate(.86)`);
     c.globalCompositeOperation='screen';c.globalAlpha=.5;c.filter=`blur(${w*.022}px) brightness(1.05)`;c.drawImage(c.canvas,x,y,w,h,x,y,w,h);c.filter='none';
     c.globalAlpha=1;c.globalCompositeOperation='soft-light';c.fillStyle='rgba(235,240,255,.22)';c.fillRect(x,y,w,h)}
-  else if(GRADE===4){self('grayscale(1) contrast(1.28) brightness(1.03)');self('grayscale(1)')}
+  else if(GRADE===4){self('grayscale(1) contrast(1.55) brightness(.9)');
+    const v=c.createRadialGradient(x+w/2,y+h*.45,h*.25,x+w/2,y+h/2,w*.72);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,.72)');c.fillStyle=v;c.fillRect(x,y,w,h);
+    c.globalCompositeOperation='overlay';c.globalAlpha=.1;const pt=c.createPattern(NOISE,'repeat');c.translate(x+Math.random()*256,y+Math.random()*256);c.fillStyle=pt;c.fillRect(-256,-256,w+512,h+512);
+    c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';self('grayscale(1)')}
   c.restore();
 }
 function cellRect(i,W,H,g){const cw=(W-2*g)/3,ch=(H-2*g)/3;return[(i%3)*(cw+g),Math.floor(i/3)*(ch+g),cw,ch]}
