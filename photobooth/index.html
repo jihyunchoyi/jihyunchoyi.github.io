@@ -421,6 +421,16 @@ const SLEEPY={n:'졸린',face:sleepy},ORIG={n:'원본'},XMAS={n:'크리스마스
 const MODES={1:[XMAS,ELF,SLEEPY,MUSTACHE,GLASSES,EARMUFF,SNOWMAN,VIEWF,STARF],2:[YOLOF,SPONGEF,SHADESF,KISSF,ORIG,ORIG,ORIG,ORIG,ORIG],3:Array(9).fill(ORIG)};
 let FX=MODES[1];
 
+let EYE=.2;
+function bigEye(c,cx,cy,R,X,Y,W,H){
+  if(R<3)return;const x0=Math.max(Math.floor(cx-R),Math.ceil(X)),y0=Math.max(Math.floor(cy-R),Math.ceil(Y)),x1=Math.min(Math.ceil(cx+R),Math.floor(X+W)),y1=Math.min(Math.ceil(cy+R),Math.floor(Y+H));
+  const bw=x1-x0,bh=y1-y0;if(bw<3||bh<3)return;
+  const im=c.getImageData(x0,y0,bw,bh),src=new Uint8ClampedArray(im.data),d=im.data,R2=R*R;
+  for(let j=0;j<bh;j++)for(let i=0;i<bw;i++){const dx=x0+i-cx,dy=y0+j-cy,r2=dx*dx+dy*dy;if(r2>=R2)continue;
+    const t=1-r2/R2,f=1-EYE*t*t,sx=cx+dx*f-x0,sy=cy+dy*f-y0,ix=sx|0,iy=sy|0;if(ix<0||iy<0||ix>=bw-1||iy>=bh-1)continue;
+    const ax=sx-ix,ay=sy-iy,o=(j*bw+i)*4,o00=(iy*bw+ix)*4,o10=o00+4,o01=o00+bw*4,o11=o01+4;
+    for(let k=0;k<3;k++)d[o+k]=(src[o00+k]*(1-ax)+src[o10+k]*ax)*(1-ay)+(src[o01+k]*(1-ax)+src[o11+k]*ax)*ay}
+  c.putImageData(im,x0,y0)}
 function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
   const cw=Math.min(sw,sh*w/h),ch=cw*h/w,sx=(sw-cw)/2,sy=(sh-ch)/2;
@@ -430,6 +440,11 @@ function drawCell(c,fx,x,y,w,h,src,sw,sh,faces,label){
   c.filter='none';
   if(fx.under)fx.under(c,x,y,w,h);
   if(fx.vig){const g=c.createRadialGradient(x+w/2,y+h/2,h*.3,x+w/2,y+h/2,w*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(45,22,0,.6)');c.fillStyle=g;c.fillRect(x,y,w,h)}
+  if(faces&&EYE>0)for(const lm of faces){
+    const P=i=>({x:x+(1-(lm[i].x*sw-sx)/cw)*w,y:y+(lm[i].y*sh-sy)/ch*h});
+    for(const ids of [[33,133,159,145],[263,362,386,374]]){const q=ids.map(P),cx=(q[0].x+q[1].x+q[2].x+q[3].x)/4,cy=(q[0].y+q[1].y+q[2].y+q[3].y)/4;
+      bigEye(c,cx,cy,Math.hypot(q[0].x-q[1].x,q[0].y-q[1].y)*1.15,x,y,w,h)}
+  }
   if(fx.face&&faces)for(const lm of faces){
     const P=i=>({x:x+(1-(lm[i].x*sw-sx)/cw)*w,y:y+(lm[i].y*sh-sy)/ch*h});
     const A=P(33),B=P(263),L=P(234),R=P(454);
